@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mula - Brand Identity & Design System Showcase</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../tokens/tokens.css">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--mula-bg-canvas);
+      color: var(--mula-text-primary);
+      transition: background-color 0.3s ease, color 0.3s ease;
+      line-height: 1.6;
+      padding: 40px 24px;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 48px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--mula-border);
+    }
+    .theme-toggle {
+      background: var(--mula-bg-surface);
+      border: 1px solid var(--mula-border);
+      padding: 10px 18px;
+      border-radius: var(--mula-radius-full);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--mula-text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--mula-shadow-soft);
+      transition: all 0.2s;
+    }
+    .theme-toggle:hover {
+      border-color: var(--mula-sage-500);
+    }
+    section {
+      margin-bottom: 56px;
+    }
+    h2 {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+    p.lead {
+      color: var(--mula-text-secondary);
+      font-size: 15px;
+      margin-bottom: 24px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 24px;
+    }
+    .card {
+      background: var(--mula-bg-surface);
+      border: 1px solid var(--mula-border);
+      border-radius: var(--mula-radius-xl);
+      padding: 24px;
+      box-shadow: var(--mula-shadow-soft);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+      box-shadow: var(--mula-shadow-card);
+      transform: translateY(-2px);
+    }
+    .logo-box {
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      border-radius: var(--mula-radius-lg);
+      background: var(--mula-bg-surface-subtle);
+      margin-bottom: 16px;
+    }
+    .logo-box.dark-bg {
+      background: #0F172A;
+    }
+    .logo-box img {
+      max-width: 100%;
+      max-height: 90px;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+    .card-meta {
+      font-size: 13px;
+      color: var(--mula-text-muted);
+    }
+    /* Color Swatches */
+    .swatch-group {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .swatch {
+      padding: 12px;
+      border-radius: var(--mula-radius-md);
+      background: var(--mula-bg-surface);
+      border: 1px solid var(--mula-border);
+      cursor: pointer;
+    }
+    .swatch-color {
+      height: 48px;
+      border-radius: var(--mula-radius-sm);
+      margin-bottom: 8px;
+    }
+    .swatch-name {
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .swatch-code {
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--mula-text-muted);
+    }
+    /* Audio Test Box */
+    .audio-card {
+      background: linear-gradient(135deg, rgba(45, 106, 79, 0.08), rgba(245, 158, 11, 0.08));
+      border: 1px solid var(--mula-border);
+      border-radius: var(--mula-radius-xl);
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .btn-chime {
+      background: var(--mula-spark-500);
+      color: #0F172A;
+      font-weight: 700;
+      padding: 12px 24px;
+      border: none;
+      border-radius: var(--mula-radius-full);
+      cursor: pointer;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--mula-shadow-spark);
+      transition: all 0.2s;
+    }
+    .btn-chime:hover {
+      background: var(--mula-spark-400);
+      transform: scale(1.02);
+    }
+    /* Component Previews */
+    .preview-timer {
+      text-align: center;
+      padding: 36px 24px;
+      background: var(--mula-bg-surface);
+      border-radius: var(--mula-radius-2xl);
+      border: 1px solid var(--mula-border);
+      box-shadow: var(--mula-shadow-card);
+      max-width: 440px;
+      margin: 0 auto;
+    }
+    .timer-display {
+      font-size: 64px;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--mula-sage-600);
+      letter-spacing: -0.04em;
+      margin: 12px 0;
+    }
+    .task-chip {
+      background: var(--mula-sage-50);
+      color: var(--mula-sage-700);
+      padding: 6px 14px;
+      border-radius: var(--mula-radius-full);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+    .dark .task-chip {
+      background: rgba(82, 183, 136, 0.15);
+      color: #52B788;
+    }
+    .action-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 24px;
+    }
+    .btn-permissive {
+      background: transparent;
+      border: 1px solid var(--mula-border);
+      color: var(--mula-text-secondary);
+      padding: 10px 18px;
+      border-radius: var(--mula-radius-full);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-spark {
+      background: var(--mula-spark-500);
+      color: #0F172A;
+      border: none;
+      padding: 10px 22px;
+      border-radius: var(--mula-radius-full);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--mula-shadow-spark);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <img src="./logo-mark.svg" alt="Mula Logo Mark" style="width: 42px; height: 42px;">
+        <div>
+          <h1 style="font-size: 20px; font-weight: 800; line-height: 1.2;">Mula Brand Identity</h1>
+          <p style="font-size: 13px; color: var(--mula-text-muted);">The Two-Minute Task Catalyst (Neuro-Inclusive PWA)</p>
+        </div>
+      </div>
+      <button class="theme-toggle" onclick="toggleTheme()">
+        <span id="theme-icon">🌙</span> <span id="theme-text">Mode Gelap</span>
+      </button>
+    </header>
+
+    <!-- SECTION 1: LOGO ASSETS -->
+    <section>
+      <h2>1. Visual Logo & Assets</h2>
+      <p class="lead">Vektor SVG fleksibel dengan rasio matematis busur jam 2-menit (1/30) dan aksen tunas percik momentum.</p>
+
+      <div class="grid">
+        <div class="card">
+          <div class="logo-box">
+            <img src="./logo-horizontal.svg" alt="Horizontal Lockup">
+          </div>
+          <div class="card-title">Logo Horizontal (Light)</div>
+          <div class="card-meta"><code>logo-horizontal.svg</code> • Navbar & Splash</div>
+        </div>
+
+        <div class="card">
+          <div class="logo-box dark-bg">
+            <img src="./logo-horizontal-dark.svg" alt="Horizontal Dark Lockup">
+          </div>
+          <div class="card-title">Logo Horizontal (Dark)</div>
+          <div class="card-meta"><code>logo-horizontal-dark.svg</code> • Dark Mode UI</div>
+        </div>
+
+        <div class="card">
+          <div class="logo-box">
+            <img src="./logo-mark.svg" alt="Brand Mark" style="max-height: 72px;">
+          </div>
+          <div class="card-title">Brand Mark Standalone</div>
+          <div class="card-meta"><code>logo-mark.svg</code> • 120x120 SVG Symbol</div>
+        </div>
+
+        <div class="card">
+          <div class="logo-box">
+            <img src="./logo-app-icon.svg" alt="App Icon PWA" style="max-height: 80px; border-radius: 18px;">
+          </div>
+          <div class="card-title">PWA App Icon</div>
+          <div class="card-meta"><code>logo-app-icon.svg</code> • 512x512 Squircle PWA</div>
+        </div>
+
+        <div class="card">
+          <div class="logo-box">
+            <img src="./logo-stacked.svg" alt="Stacked Lockup" style="max-height: 90px;">
+          </div>
+          <div class="card-title">Logo Stacked Badge</div>
+          <div class="card-meta"><code>logo-stacked.svg</code> • Onboarding & Splash</div>
+        </div>
+
+        <div class="card">
+          <div class="logo-box" style="gap: 16px;">
+            <img src="./favicon.svg" alt="Favicon" style="width: 32px; height: 32px;">
+            <span style="font-size: 13px; font-weight: 600;">32×32 Tab Preview</span>
+          </div>
+          <div class="card-title">Browser Favicon</div>
+          <div class="card-meta"><code>favicon.svg</code> • Tab Bar & Notification</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: PALETTE -->
+    <section>
+      <h2>2. Palet Neuro-Inclusive</h2>
+      <p class="lead">Dirancang tanpa warna merah pemicu stres kortisol. Menggabungkan Sage Eucalyptus (tenang) dan Warm Amber (dopamine spark).</p>
+
+      <div class="swatch-group">
+        <div class="swatch">
+          <div class="swatch-color" style="background: #2D6A4F;"></div>
+          <div class="swatch-name">Sage Forest</div>
+          <div class="swatch-code">#2D6A4F</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background: #3B7A57;"></div>
+          <div class="swatch-name">Sage Calm</div>
+          <div class="swatch-code">#3B7A57</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background: #F59E0B;"></div>
+          <div class="swatch-name">Amber Spark</div>
+          <div class="swatch-code">#F59E0B</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background: #FB923C;"></div>
+          <div class="swatch-name">Warm Apricot</div>
+          <div class="swatch-code">#FB923C</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background: #FBFBF9; border: 1px solid #E2E8F0;"></div>
+          <div class="swatch-name">Soft Canvas</div>
+          <div class="swatch-code">#FBFBF9</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-color" style="background: #0F172A;"></div>
+          <div class="swatch-name">Midnight Slate</div>
+          <div class="swatch-code">#0F172A</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: AUDIO SYNTHESIZER PREVIEW -->
+    <section>
+      <h2>3. Gentle Zen Audio Chime</h2>
+      <p class="lead">Uji coba sintesis suara bel penutup 2 menit via Web Audio API tanpa file audio eksternal.</p>
+      
+      <div class="audio-card">
+        <div>
+          <h3 style="font-size: 16px; margin-bottom: 4px;">Nada Solfeggio Triad (528Hz - 660Hz - 792Hz)</h3>
+          <p style="font-size: 13px; color: var(--mula-text-secondary);">Memberi sinyal selesai secara bersahabat, menghargai sistem saraf ADHD tanpa efek kejut.</p>
+        </div>
+        <button class="btn-chime" onclick="playZenChime()">
+          🔔 Dengar Bunyi Selesai (2 Min)
+        </button>
+      </div>
+    </section>
+
+    <!-- SECTION 4: LIVE UI COMPONENT SAMPLE -->
+    <section>
+      <h2>4. Contoh Implementasi UI: Zen Timer Mode</h2>
+      <p class="lead">Format visual saat pengguna berada dalam fase 2 menit pertama.</p>
+
+      <div class="preview-timer">
+        <span class="task-chip">Langkah 1 dari 3: Nyalakan laptop & buka dokumen</span>
+        <div class="timer-display" id="demo-timer">02:00</div>
+        <p style="font-size: 14px; color: var(--mula-text-secondary); margin-bottom: 20px;">
+          Fokus pada satu hal ini saja. Kamu berhak berhenti setelah dua menit.
+        </p>
+        <div class="action-row">
+          <button class="btn-permissive" onclick="alert('Pilihan bebas rasa bersalah: Berhenti sekarang dihormati 100%!')">
+            Saya Mau Berhenti
+          </button>
+          <button class="btn-spark" onclick="startTimerDemo()">
+            Mulai 2 Menit
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const isDark = document.body.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('theme-text').textContent = isDark ? 'Mode Terang' : 'Mode Gelap';
+    }
+
+    function playZenChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const freqs = [528, 660, 792]; // Solfeggio triad
+        
+        freqs.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          
+          // Gentle ADSR
+          gain.gain.setValueAtTime(0.001, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.18 / (idx + 1), ctx.currentTime + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.8);
+          
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 1.85);
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    let interval = null;
+    let secondsLeft = 120;
+    function startTimerDemo() {
+      if (interval) clearInterval(interval);
+      secondsLeft = 120;
+      const el = document.getElementById('demo-timer');
+      interval = setInterval(() => {
+        secondsLeft--;
+        if (secondsLeft <= 0) {
+          clearInterval(interval);
+          playZenChime();
+          el.textContent = "00:00";
+          alert("2 Menit Selesai! Hebat, kamu sudah memulai.");
+          return;
+        }
+        const m = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+        const s = String(secondsLeft % 60).padStart(2, '0');
+        el.textContent = `${m}:${s}`;
+      }, 1000);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+/* Mula design tokens (CSS variables) */
+:root {
+  --mula-bg-canvas: #FBFBF9;
+  --mula-bg-surface: #FFFFFF;
+  --mula-bg-surface-subtle: #F3F4F0;
+  --mula-border: #E2E8F0;
+  --mula-border-strong: #CBD5E1;
+  --mula-text-primary: #0F172A;
+  --mula-text-secondary: #475569;
+  --mula-text-muted: #94A3B8;
+
+  --mula-sage-500: #3B7A57;
+  --mula-sage-600: #2D6A4F;
+  --mula-sage-100: #DFEDE5;
+  --mula-spark-500: #F59E0B;
+  --mula-spark-apricot: #FB923C;
+  --mula-spark-50: #FFFBEB;
+
+  --mula-success: #10B981;
+  --mula-permissive-exit: #6366F1;
+  --mula-destructive: #E11D48;
+
+  /* Radii */
+  --mula-radius-sm: 0.5rem;
+  --mula-radius-md: 0.75rem;
+  --mula-radius-lg: 1rem;
+  --mula-radius-xl: 1.5rem;
+  --mula-radius-full: 9999px;
+
+  /* Elevation (soft sage-tinted) */
+  --mula-shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -6px rgba(15, 23, 42, 0.06);
+  --mula-shadow-card: 0 10px 25px -5px rgba(45, 106, 79, 0.08);
+  --mula-shadow-modal: 0 24px 60px -20px rgba(15, 23, 42, 0.35);
+
+  /* Motion */
+  --mula-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+  --mula-bg-canvas: #0F172A;
+  --mula-bg-surface: #1E293B;
+  --mula-bg-surface-subtle: #162032;
+  --mula-border: #334155;
+  --mula-border-strong: #475569;
+  --mula-text-primary: #F8FAFC;
+  --mula-text-secondary: #94A3B8;
+  --mula-text-muted: #64748B;
+
+  --mula-sage-500: #52B788;
+  --mula-sage-600: #3B7A57;
+  --mula-sage-100: #17352A;
+  --mula-spark-500: #F59E0B;
+  --mula-spark-50: #2A2110;
+
+  --mula-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px -8px rgba(0, 0, 0, 0.5);
+  --mula-shadow-card: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+  --mula-shadow-modal: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+}

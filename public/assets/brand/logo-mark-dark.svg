@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- Luminous Sage gradient for dark background -->
+    <linearGradient id="mula-sage-dark-grad" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#52B788" />
+      <stop offset="100%" stop-color="#2D6A4F" />
+    </linearGradient>
+
+    <!-- Warm Amber Glow Gradient for dark background -->
+    <linearGradient id="mula-amber-dark-grad" x1="60" y1="40" x2="90" y2="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#FB923C" />
+    </linearGradient>
+
+    <!-- Gentle Ambient Glow Filter -->
+    <filter id="mula-dark-glow" x="-30%" y="-30%" width="160%" height="160%" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="3.5" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Circular Base Arc: The clock loop with intentional opening -->
+  <path
+    d="M 78 21.5 A 42 42 0 1 1 54 18.5"
+    stroke="url(#mula-sage-dark-grad)"
+    stroke-width="9.5"
+    stroke-linecap="round"
+  />
+
+  <!-- Subtle 2-minute tick indicator -->
+  <circle cx="59.5" cy="18" r="2.2" fill="#52B788" opacity="0.6" />
+
+  <!-- The 2-Minute Momentum Spark & Sprout with subtle aura -->
+  <g filter="url(#mula-dark-glow)">
+    <path
+      d="M 68 32 C 67 22 75 14 86 11 C 87 23 80 31 71 34 C 69.5 34.5 68.3 33.5 68 32 Z"
+      fill="url(#mula-amber-dark-grad)"
+    />
+    <circle cx="89" cy="8" r="3.5" fill="#FBBF24" />
+    <circle cx="97" cy="14" r="2" fill="#FDE68A" opacity="0.9" />
+  </g>
+</svg>

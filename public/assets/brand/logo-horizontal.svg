@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 96" width="100%" height="100%" fill="none">
+  <defs>
+    <linearGradient id="mula-h-sage" x1="15" y1="15" x2="75" y2="75" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B7A57" />
+      <stop offset="100%" stop-color="#2D6A4F" />
+    </linearGradient>
+
+    <linearGradient id="mula-h-amber" x1="45" y1="30" x2="70" y2="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#FB923C" />
+    </linearGradient>
+
+    <filter id="mula-h-glow" x="-20%" y="-20%" width="140%" height="140%" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="2" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Left: Iconic Brand Mark (76x76 inside 96x96 box) -->
+  <g transform="translate(10, 8) scale(0.82)">
+    <!-- Base Arc (Clock Loop with 2-Minute Gateway) -->
+    <path
+      d="M 78 21.5 A 42 42 0 1 1 54 18.5"
+      stroke="url(#mula-h-sage)"
+      stroke-width="9.5"
+      stroke-linecap="round"
+    />
+    <!-- 2-min marker -->
+    <circle cx="59.5" cy="18" r="2.2" fill="#3B7A57" opacity="0.4" />
+
+    <!-- Sprout / Momentum Spark -->
+    <g filter="url(#mula-h-glow)">
+      <path
+        d="M 68 32 C 67 22 75 14 86 11 C 87 23 80 31 71 34 C 69.5 34.5 68.3 33.5 68 32 Z"
+        fill="url(#mula-h-amber)"
+      />
+      <circle cx="89" cy="8" r="3.2" fill="#F59E0B" />
+      <circle cx="97" cy="14" r="1.8" fill="#FBBF24" opacity="0.85" />
+    </g>
+  </g>
+
+  <!-- Right: Wordmark + Tagline -->
+  <g transform="translate(108, 0)">
+    <!-- Wordmark "mula" with accent dot on 'a' or clean geometry -->
+    <text
+      x="0"
+      y="52"
+      fill="#1E293B"
+      font-family="system-ui, -apple-system, 'Plus Jakarta Sans', Inter, Roboto, sans-serif"
+      font-size="44"
+      font-weight="800"
+      letter-spacing="-0.04em"
+    >mula<tspan fill="#F59E0B">.</tspan></text>
+
+    <!-- Tagline: Cukup dua menit. Mulai saja. -->
+    <text
+      x="2"
+      y="74"
+      fill="#64748B"
+      font-family="system-ui, -apple-system, 'Plus Jakarta Sans', Inter, Roboto, sans-serif"
+      font-size="12.5"
+      font-weight="500"
+      letter-spacing="0.02em"
+    >Cukup dua menit. Mulai saja.</text>
+  </g>
+</svg>

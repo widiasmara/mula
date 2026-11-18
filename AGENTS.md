@@ -1,0 +1,95 @@
+# AGENTS.md — Instruksi untuk AI Agent
+
+File ini adalah **satu-satunya instruksi kerja** untuk agent yang membaca/mengubah repo **Mula** (PWA *Two-Minute Task Catalyst*). Baca ini sebelum melakukan perubahan apa pun.
+
+---
+
+## 1. Wajib dibaca lebih dulu
+
+| File | Isi | Kapan dibaca |
+|---|---|---|
+| `docs/spec.md` | Spesifikasi produk, arsitektur, data model, alur, PWA, testing | Selalu |
+| `docs/design.md` | Design system, tone of voice, copywriting, blueprint komponen | Setiap menyentuh UI/teks |
+| `tokens/tokens.css`, `tokens/design-tokens.json` | Token warna, radius, shadow, tipografi | Setiap menyentuh styling |
+| `task.md` | Checklist status pekerjaan | Sebelum & sesudah mengerjakan |
+| `README.md` | Cara menjalankan, script, troubleshooting cache | Saat mengubah setup/script |
+
+Aturan: **spesifikasi & desain adalah sumber kebenaran.** Jika implementasi dan dokumen berbeda, perbaiki salah satunya — jangan biarkan keduanya berjalan sendiri.
+
+---
+
+## 2. Batasan produk (jangan diubah tanpa diminta)
+
+- **Stack tetap ringan**: Vite + Alpine.js 3 + Tailwind CSS v4 + Dexie.js + `vite-plugin-pwa`. Jangan menambah framework, state manager, UI kit, atau router.
+- **Local-first**: tidak ada backend, tidak ada akun, semua data di IndexedDB. Jangan menambah panggilan jaringan untuk fitur inti.
+- **Guilt-free**: tidak ada streak punitive, alarm keras, atau teks yang menghakimi. Ikuti matriks copywriting `docs/design.md`.
+- **AI breakdown ditunda**. Jangan mengimplementasikan ulang tanpa instruksi eksplisit.
+- **Brand**: jangan ubah logo, palet, atau tone. Warna merah (`--mula-destructive`) hanya untuk konfirmasi hapus.
+- **Keputusan UX yang sudah disepakati** (jangan dikembalikan tanpa alasan kuat):
+  - Field opsional (tag/tanggal) tersembunyi di balik "Opsi lainnya".
+  - Edit + pecah langkah digabung dalam satu modal.
+  - Aksi memakai ikon (edit/hapus/tema/settings), bukan teks merah.
+  - Timer memilih **subtask pertama yang belum selesai**; langkah lain tampil sebagai info sekunder.
+  - Tema gelap diterapkan sebelum paint (inline script di `<head>`) untuk mencegah kilatan putih.
+  - Service worker nonaktif di `npm run dev` (pakai `npm run dev:pwa` untuk uji install).
+
+---
+
+## 3. Prinsip implementasi (lean)
+
+1. **Satu komponen Alpine** (`appShell` di `src/main.js`) berisi state + aksi; logika murni dipisah ke modul kecil (`timer-core.js`, `task-utils.js`, `ical.js`) agar bisa diuji. Jangan membuat `components/` atau abstraksi baru tanpa kebutuhan nyata.
+2. **Semua akses database lewat `src/db.js`.** Jangan memanggil Dexie langsung dari `main.js` atau markup.
+3. **Timer wajib di Web Worker** (`src/timer-worker.js`). Jangan `setInterval` di main thread.
+4. **Audio lewat `playZenChime()`** (Web Audio API). Jangan menambah file audio.
+5. **Markup tetap di `index.html`** dengan binding Alpine; hindari template string/render manual.
+6. **Tailwind v4 (kanonik)**: pakai utility dari token tema, mis. `text-mula-text-muted`, `bg-mula-surface`, `border-mula-border`, `shadow-mula-soft` — jangan `[var(--...)]`/`(--...)` bila token tema sudah ada. Important modifier di akhir (`py-2!`, `hover:bg-mula-spark-apricot!`), dan gunakan `wrap-break-word` (bukan `break-words`). Jangan hardcode warna brand baru; tambahkan token `--color-*`/`--shadow-*` di `@theme` (`src/style.css`) bila perlu.
+7. **Dependensi**: setiap dependensi baru harus dijustifikasi dan dipakai nyata. Prioritaskan yang sudah ada.
+8. **Ukuran**: target bundle tetap kecil (± <200KB gzip). Cek `npm run build` sebelum selesai.
+9. **Aksesibilitas**: pertahankan focus ring, `aria-label` pada tombol ikon, label form, `prefers-reduced-motion`.
+
+---
+
+## 4. Alur kerja yang diharapkan
+
+1. Baca `docs/spec.md`, `docs/design.md`, dan `task.md` (bagian yang relevan).
+2. Rencanakan perubahan terkecil yang menyelesaikan tugas.
+3. Implementasi sesuai batasan di atas.
+4. Jalankan `npm test` dan `npm run build`. Jangan selesaikan pekerjaan dengan build/test gagal.
+5. Uji manual bila menyentuh UI/PWA (tema, install, timer, checkbox, modal).
+6. **Sinkronkan dokumentasi** (lihat §5).
+7. Perbarui status di `task.md`.
+
+Script: `npm run dev`, `npm run dev:pwa`, `npm run build`, `npm run preview`, `npm test`.
+
+---
+
+## 5. Menjaga dokumentasi tetap sinkron (wajib)
+
+Setiap perubahan kode harus disertai pembaruan dokumen yang relevan **pada commit/pekerjaan yang sama**:
+
+| Perubahan | Wajib diperbarui |
+|---|---|
+| Perilaku/fitur/alur/data model/PWA | `docs/spec.md` |
+| Visual, warna, tipografi, copywriting, komponen | `docs/design.md` (+ `tokens/*` jika token berubah) |
+| Token baru/ubah nilai | `tokens/tokens.css` **dan** `tokens/design-tokens.json` |
+| Script, cara menjalankan, troubleshooting | `README.md` |
+| Status pekerjaan | `task.md` |
+| Keputusan UX/teknis baru yang mengikat | `AGENTS.md` §2 |
+
+Aturan dokumentasi:
+- **Satu sumber kebenaran**: spesifikasi ada di `docs/spec.md`; jangan membuat dokumen baru yang menduplikasi isinya. Jika informasi bertambah, edit dokumen yang ada.
+- Hapus/ubah teks lama yang sudah tidak benar — jangan menumpuk catatan "dulu begini".
+- Dokumentasi berbahasa Indonesia, ringkas, dan faktual (sesuai implementasi aktual, bukan rencana).
+- Jangan menulis TODO di dokumen kecuali memang tercatat sebagai pekerjaan di `task.md`.
+
+---
+
+## 6. Checklist sebelum menyelesaikan tugas
+
+- [ ] `npm test` lulus.
+- [ ] `npm run build` sukses.
+- [ ] Tidak ada dependensi/abstraksi yang tidak perlu.
+- [ ] Perubahan UI mengikuti token & tone of voice.
+- [ ] `docs/spec.md` (dan `docs/design.md`/`README.md` bila relevan) sudah diperbarui.
+- [ ] `task.md` mencerminkan status terbaru.
+- [ ] Tidak mengembalikan fitur/keputusan yang sengaja ditunda atau dihapus.

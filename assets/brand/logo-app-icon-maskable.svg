@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- Background Gentle Radial Glow -->
+    <radialGradient id="app-bg-grad" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="70%" stop-color="#FBFBF9" />
+      <stop offset="100%" stop-color="#F3F4F0" />
+    </radialGradient>
+
+    <!-- Deep Sage gradient -->
+    <linearGradient id="app-sage-grad" x1="120" y1="120" x2="380" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B7A57" />
+      <stop offset="100%" stop-color="#22543D" />
+    </linearGradient>
+
+    <!-- Warm Amber Dopamine Spark -->
+    <linearGradient id="app-amber-grad" x1="260" y1="180" x2="390" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#FB923C" />
+    </linearGradient>
+
+    <!-- Soft Drop Shadow for Icon Mark -->
+    <filter id="app-shadow" x="-10%" y="-10%" width="125%" height="130%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#2D6A4F" flood-opacity="0.12" />
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.04" />
+    </filter>
+
+    <filter id="spark-glow" x="-30%" y="-30%" width="160%" height="160%" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Maskable Rounded Background -->
+  <rect width="512" height="512" fill="url(#app-bg-grad)" />
+
+  <!-- Center Icon Content -->
+  <g filter="url(#app-shadow)" transform="translate(256, 256) scale(2.8) translate(-60, -60)">
+    <!-- Base Arc -->
+    <path
+      d="M 78 21.5 A 42 42 0 1 1 54 18.5"
+      stroke="url(#app-sage-grad)"
+      stroke-width="9.5"
+      stroke-linecap="round"
+    />
+    <!-- 2-min marker -->
+    <circle cx="59.5" cy="18" r="2.2" fill="#3B7A57" opacity="0.4" />
+
+    <!-- Sprout / Spark of Momentum -->
+    <g filter="url(#spark-glow)">
+      <path
+        d="M 68 32 C 67 22 75 14 86 11 C 87 23 80 31 71 34 C 69.5 34.5 68.3 33.5 68 32 Z"
+        fill="url(#app-amber-grad)"
+      />
+      <circle cx="89" cy="8" r="3.2" fill="#F59E0B" />
+      <circle cx="97" cy="14" r="1.8" fill="#FBBF24" opacity="0.85" />
+    </g>
+  </g>
+</svg>

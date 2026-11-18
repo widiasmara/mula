@@ -1,0 +1,53 @@
+{
+  "color": {
+    "canvas": {
+      "light": "#FBFBF9",
+      "dark": "#0F172A"
+    },
+    "surface": {
+      "light": "#FFFFFF",
+      "subtleLight": "#F3F4F0",
+      "dark": "#1E293B",
+      "subtleDark": "#162032"
+    },
+    "border": {
+      "light": "#E2E8F0",
+      "dark": "#334155"
+    },
+    "text": {
+      "primaryLight": "#0F172A",
+      "secondaryLight": "#475569",
+      "mutedLight": "#94A3B8",
+      "primaryDark": "#F8FAFC",
+      "secondaryDark": "#94A3B8"
+    },
+    "sage": {
+      "500": "#3B7A57",
+      "600": "#2D6A4F",
+      "100": "#DFEDE5",
+      "dark500": "#52B788"
+    },
+    "spark": {
+      "500": "#F59E0B",
+      "apricot": "#FB923C",
+      "50": "#FFFBEB"
+    },
+    "status": {
+      "success": "#10B981",
+      "permissiveExit": "#6366F1",
+      "destructive": "#E11D48"
+    }
+  },
+  "font": {
+    "sans": "'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif",
+    "mono": "'JetBrains Mono', 'Fira Code', monospace"
+  },
+  "radius": {
+    "card": "1.5rem",
+    "button": "0.75rem",
+    "chip": "9999px"
+  },
+  "shadow": {
+    "card": "0 10px 25px -5px rgba(45, 106, 79, 0.08)"
+  }
+}

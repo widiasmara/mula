@@ -1,0 +1,200 @@
+@import "tailwindcss";
+@import "../tokens/tokens.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Tailwind v4 theme bridge */
+@theme {
+  --color-mula-canvas: var(--mula-bg-canvas);
+  --color-mula-surface: var(--mula-bg-surface);
+  --color-mula-surface-subtle: var(--mula-bg-surface-subtle);
+  --color-mula-border: var(--mula-border);
+  --color-mula-border-strong: var(--mula-border-strong);
+  --color-mula-text: var(--mula-text-primary);
+  --color-mula-text-secondary: var(--mula-text-secondary);
+  --color-mula-text-muted: var(--mula-text-muted);
+  --color-mula-sage: var(--mula-sage-500);
+  --color-mula-sage-dark: var(--mula-sage-600);
+  --color-mula-sage-soft: var(--mula-sage-100);
+  --color-mula-spark: var(--mula-spark-500);
+  --color-mula-spark-soft: var(--mula-spark-50);
+  --color-mula-spark-apricot: var(--mula-spark-apricot);
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --radius-mula: var(--mula-radius-xl);
+  --shadow-mula-soft: var(--mula-shadow-soft);
+  --shadow-mula-card: var(--mula-shadow-card);
+}
+
+
+[x-cloak] { display: none !important; }
+
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  background-color: var(--mula-bg-canvas);
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--mula-bg-canvas);
+  color: var(--mula-text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.3s var(--mula-ease), color 0.3s var(--mula-ease);
+}
+
+/* Focus visibility */
+:where(button, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--mula-sage-500);
+  outline-offset: 2px;
+}
+
+/* Inputs */
+.mula-input {
+  width: 100%;
+  border-radius: var(--mula-radius-md);
+  border: 1px solid var(--mula-border);
+  background: var(--mula-bg-surface);
+  color: var(--mula-text-primary);
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9375rem;
+  transition: border-color 0.15s var(--mula-ease), box-shadow 0.15s var(--mula-ease);
+}
+.mula-input::placeholder { color: var(--mula-text-muted); }
+.mula-input:focus {
+  outline: none;
+  border-color: var(--mula-sage-500);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mula-sage-500) 18%, transparent);
+}
+
+/* Buttons */
+.mula-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--mula-radius-md);
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.625rem 1rem;
+  transition: transform 0.15s var(--mula-ease), background-color 0.15s var(--mula-ease),
+    border-color 0.15s var(--mula-ease), box-shadow 0.15s var(--mula-ease);
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.mula-btn:active { transform: scale(0.98); }
+.mula-btn-primary {
+  background: var(--mula-spark-500);
+  color: #1a1205;
+  box-shadow: 0 2px 8px -4px color-mix(in srgb, var(--mula-spark-500) 45%, transparent);
+}
+.mula-btn-primary:hover { background: var(--mula-spark-apricot); }
+.mula-btn-sage { background: var(--mula-sage-600); color: #fff; }
+.mula-btn-sage:hover { background: var(--mula-sage-500); }
+.mula-btn-ghost {
+  background: var(--mula-bg-surface);
+  border-color: var(--mula-border);
+  color: var(--mula-text-primary);
+}
+.mula-btn-ghost:hover { border-color: var(--mula-border-strong); background: var(--mula-bg-surface-subtle); }
+
+.mula-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  width: 2.25rem;
+  border-radius: var(--mula-radius-md);
+  border: 1px solid var(--mula-border);
+  background: var(--mula-bg-surface);
+  color: var(--mula-text-secondary);
+  transition: all 0.15s var(--mula-ease);
+  cursor: pointer;
+}
+.mula-icon-btn:hover {
+  color: var(--mula-text-primary);
+  border-color: var(--mula-border-strong);
+  background: var(--mula-bg-surface-subtle);
+}
+
+/* Cards */
+.mula-card {
+  background: var(--mula-bg-surface);
+  border: 1px solid var(--mula-border);
+  border-radius: var(--mula-radius-xl);
+  box-shadow: var(--mula-shadow-soft);
+  transition: box-shadow 0.2s var(--mula-ease), transform 0.2s var(--mula-ease),
+    border-color 0.2s var(--mula-ease);
+}
+.mula-card:hover {
+  box-shadow: var(--mula-shadow-card);
+  border-color: color-mix(in srgb, var(--mula-sage-500) 25%, var(--mula-border));
+}
+
+/* Checkbox */
+.mula-check {
+  appearance: none;
+  height: 1.125rem;
+  width: 1.125rem;
+  flex: none;
+  border-radius: 0.375rem;
+  border: 1.5px solid var(--mula-border-strong);
+  background: var(--mula-bg-surface);
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s var(--mula-ease);
+}
+.mula-check:checked {
+  background: var(--mula-sage-500);
+  border-color: var(--mula-sage-500);
+}
+.mula-check:checked::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 1.5px;
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Modal */
+.mula-overlay {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, #0f172a 40%, transparent);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 50;
+}
+.mula-modal {
+  background: var(--mula-bg-surface);
+  border: 1px solid var(--mula-border);
+  border-radius: var(--mula-radius-xl);
+  box-shadow: var(--mula-shadow-modal);
+  width: 100%;
+  max-width: 26rem;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+/* Ambient glow for Zen screen */
+.mula-zen-glow {
+  background:
+    radial-gradient(60% 45% at 50% 30%, color-mix(in srgb, var(--mula-sage-500) 12%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 50% 85%, color-mix(in srgb, var(--mula-spark-500) 10%, transparent), transparent 70%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

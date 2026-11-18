@@ -1,0 +1,240 @@
+# Mula Design System & Agent Directive (`design.md`)
+
+Dokumen ini adalah spesifikasi desain resmi dan panduan implementasi untuk **AI Coding Agents** dan pengembang frontend yang membangun antarmuka aplikasi **Mula** (*Two-Minute Task Catalyst*). 
+
+Semua agen diwajibkan mengikuti aturan visual, filosofi neurosains, copywriting, dan struktur token yang tertuang di sini agar konsistensi aplikasi terjaga 100%.
+
+---
+
+## 1. Filosofi & Fondasi Neurosains
+
+Aplikasi **Mula** dibangun berdasarkan prinsip penanganan *executive dysfunction* dan ADHD (*The Two-Minute Start*, Dr. Brandon Stewart). Hambatan terbesar bukan pada menyelesaikan pekerjaan, melainkan **daya inersia untuk memulai**.
+
+### 4 Pilar Desain Utama:
+1. **Low Cognitive Load (Beban Kognitif Rendah)**:
+   - Hindari *dashboard overload* dengan belasan widget atau grafik rumit.
+   - Saat pengguna membuka aplikasi dalam keadaan *overwhelmed*, tampilkan satu fokus aksi.
+2. **Guilt-Free & Permissive Architecture (Bebas Rasa Bersalah)**:
+   - Pengguna berhak 100% untuk berhenti setelah 2 menit tanpa penalti, tanpa peringatan merah, dan tanpa pesan yang menghakimi.
+   - Tidak ada konsep *punitive streak loss* (tidak ada label "Kamu gagal mempertahankan streak").
+3. **Dopamine Catalyst (Percik Momentum)**:
+   - Aksen visual hangat (Warm Amber / Apricot) digunakan secara selektif sebagai pemicu dopamin (*spark*) saat memulai dan menyelesaikan 2 menit pertama.
+4. **Micro-Action Clarity**:
+   - Tugas tidak boleh disajikan sebagai monster besar. Selalu fasilitasi pemecahan menjadi aksi fisik 30 detik pertama (misal: *"Buka Google Docs dan ketik judul"* alih-alih *"Tulis skripsi"*).
+
+---
+
+## 2. Identitas Brand & Logo
+
+### A. Konsep Simbol
+Simbol **Mula** memadukan:
+- **Busur Waktu Terbuka**: Lingkaran jam dengan bukaan sebesar 1/30 (2 menit dari 60 menit).
+- **Tunas Percik (Momentum Spark/Sprout)**: Dari celah 2 menit tersebut, tumbuh sebuah tunas api kecil berwarna hangat yang menandakan momentum telah menyala.
+
+### B. Direktori Aset Logo
+Semua aset logo berbasis vektor SVG murni dan tersimpan di `assets/brand/`:
+
+| File | Resolusi / ViewBox | Penggunaan Utama |
+| :--- | :--- | :--- |
+| `[logo-mark.svg](file:///Volumes/Data/Feri/explore/mula/assets/brand/logo-mark.svg)` | `120x120` | Ikon simbol mandiri, header ringkas, favicon vector. |
+| `[logo-mark-dark.svg](file:///Volumes/Data/Feri/explore/mula/assets/brand/logo-mark-dark.svg)` | `120x120` | Ikon simbol kontras tinggi untuk latar gelap (`#0F172A`). |
+| `[logo-horizontal.svg](file:///Volumes/Data/Feri/explore/mula/assets/brand/logo-horizontal.svg)` | `380x96` | Navbar utama desktop, splash screen light mode. |
+| `[logo-horizontal-dark.svg](file:///Volumes/Data/Feri/explore/mula/assets/brand/logo-horizontal-dark.svg)` | `380x96` | Navbar utama dark mode. |
+| `[logo-stacked.svg](file:///Volumes/Data/Feri/explore/mula/assets/brand/logo-stacked.svg)` | `240x240` | Halaman onboarding, welcome modal, *empty state*. |
+| `[logo-app-icon.svg](file:///Volumes/Data/Feri/explore/mula/assets/brand/logo-app-icon.svg)` | `512x512` | Maskable PWA app icon untuk Android, iOS, dan Desktop. |
+| `[favicon.svg](file:///Volumes/Data/Feri/explore/mula/assets/brand/favicon.svg)` | `32x32` | Favicon browser dan push notification icon. |
+
+### C. Aturan Penggunaan Logo untuk Agent
+- **Clearance**: Jaga jarak minimal sebesar 25% dari tinggi logo di sekelilingnya.
+- **Ukuran Minimum**: `logo-horizontal` minimal `120px` lebar; `logo-mark` minimal `24px` tinggi.
+- **Larangan**: 
+  - Jangan memutar orientasi tunas/percik.
+  - Jangan menggunakan warna merah menyala sebagai latar logo.
+  - Jangan menambahkan bayangan hitam pekat (*harsh black shadow*).
+
+---
+
+## 3. Sistem Desain Token (Design Tokens)
+
+Token desain tersedia dalam format JSON `tokens/design-tokens.json`, CSS Variables `tokens/tokens.css`, dan TypeScript `tokens/tokens.ts`.
+
+### A. Palet Warna (Neuro-Inclusive Palette)
+
+```
+[ Canvas Neutral ]
+#FBFBF9 (Warm Sand Light)    <---- Tidak silau seperti #FFFFFF murni
+#0F172A (Midnight Slate Dark)<---- Nyaman untuk mata lelah / sensivitas sensorik
+
+[ Primary Calm: Sage Eucalyptus ]
+#2D6A4F (Sage 600 - Grounding)
+#3B7A57 (Sage 500 - Calm & Trust)
+#DFEDE5 (Sage 100 - Soft Pill / Badge)
+
+[ Catalyst: Warm Amber Dopamine Spark ]
+#F59E0B (Amber 500 - Dopamine Trigger)
+#FB923C (Apricot - Momentum Energy)
+#FFFBEB (Spark 50 - Card Highlight)
+
+[ Permissive Status ]
+#10B981 (Success Calm - Micro-step Done)
+#6366F1 (Permissive Exit - "Berhenti Sekarang" Tanpa Bersalah)
+#E11D48 (Destructive Only - Konfirmasi Hapus Data, BUKAN untuk timeout!)
+```
+
+#### Mapping Semantic CSS Variables:
+```css
+/* Light Mode */
+--mula-bg-canvas: #FBFBF9;
+--mula-bg-surface: #FFFFFF;
+--mula-bg-surface-subtle: #F3F4F0;
+--mula-border: #E2E8F0;
+--mula-text-primary: #0F172A;
+--mula-text-secondary: #475569;
+--mula-text-muted: #94A3B8;
+
+/* Brand Tokens */
+--mula-sage-500: #3B7A57;
+--mula-sage-600: #2D6A4F;
+--mula-spark-500: #F59E0B;
+--mula-spark-apricot: #FB923C;
+
+/* Dark Mode (.dark) */
+--mula-bg-canvas: #0F172A;
+--mula-bg-surface: #1E293B;
+--mula-bg-surface-subtle: #162032;
+--mula-border: #334155;
+--mula-text-primary: #F8FAFC;
+--mula-text-secondary: #94A3B8;
+--mula-sage-500: #52B788;
+```
+
+### B. Tipografi
+- **Family**: 
+  - Sans: `'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif`
+  - Monospace (Timer): `'JetBrains Mono', 'Fira Code', monospace`
+- **Scale**:
+  - `text-xs`: 12px (Meta info, tag)
+  - `text-sm`: 14px (Subtext, petunjuk instruksi)
+  - `text-base`: 16px (Teks tugas standar)
+  - `text-lg`: 18px (Judul kartu tugas)
+  - `text-2xl`: 24px (Judul modul)
+  - `timer-display`: 64px - 72px (Countdown 02:00 di Zen Focus Mode)
+
+### C. Radius & Bayangan (Radii & Elevation)
+- Sudut harus membulat ramah (*tactile and organic*):
+  - Kartu & Modal: `rounded-2xl` (`1.5rem` / `24px`)
+  - Tombol & Input: `rounded-xl` (`0.75rem` / `12px`) atau `rounded-full`
+  - Chip Tag: `rounded-full`
+- Bayangan:
+  - `box-shadow: 0 10px 25px -5px rgba(45, 106, 79, 0.08)` (Memberi kedalaman lembut berwarna sage, bukan hitam suram).
+
+---
+
+## 4. Audio Feedback: The Zen Solfeggio Chime
+
+Ketika timer 2 menit berakhir, aplikasi **TIDAK MENGGUNAKAN** suara alarm buzzer standar yang memicu lonjakan adrenalin / kepanikan. Aplikasi menggunakan synthesizer Web Audio API dengan triad nada harmoni **Solfeggio (528Hz, 660Hz, 792Hz)**.
+
+### Implementasi Wajib untuk Agent:
+```typescript
+/**
+ * Membunyikan gentle chime penutup 2 menit
+ * Bebas dependensi file eksternal (100% offline-ready)
+ */
+export function playZenChime(): void {
+  try {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) return;
+    const ctx = new AudioContextClass();
+
+    const frequencies = [528, 660, 792]; // Solfeggio triad harmoni
+    const now = ctx.currentTime;
+
+    frequencies.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+
+      // ADSR: Lembut masuk (50ms) dan mereda perlahan (1.8s)
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18 / (idx + 1), now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 1.85);
+    });
+  } catch (error) {
+    console.warn('AudioContext tidak diizinkan atau tidak didukung:', error);
+  }
+}
+```
+
+---
+
+## 5. Copywriting & Tone of Voice Matrix
+
+AI Agent yang menghasilkan antarmuka, teks tombol, placeholder, dan notifikasi **WAJIB** mematuhi panduan tone of voice ini:
+
+| Kondisi / Event | ❌ JANGAN GUNAKAN (Cortisol / Guilt) | ✅ WAJIB GUNAKAN (Mula Tone) |
+| :--- | :--- | :--- |
+| **Pengguna ingin berhenti di menit 02:00** | *"Apakah kamu yakin ingin menyerah?"*, *"Tugasmu belum selesai!"* | *"Pilihan tepat! Dua menit awal berhasil kamu lewati. Istirahatlah dengan tenang."* |
+| **Empty State (Belum ada tugas)** | *"Kamu belum punya tugas. Ayo jangan bermalas-malasan!"* | *"Pikiranmu sedang penuh? Tulis satu hal kecil yang ingin kamu mulai."* |
+| **Guided Breakdown** | *"Pecah tugas besar menjadi target-target sulit."* | *"Apa satu aksi fisik 30 detik yang paling mudah dilakukan sekarang?"* |
+| **Tombol Aksi Utama** | *"Submit"*, *"Kerjakan Sekarang"*, *"Deadline"* | *"Mulai 2 Menit"*, *"Nyalakan Momentum"* |
+| **Streak Tracker** | *"Streak kamu putus kemarin!"* | *"Setiap awalan baru adalah kemenangan tersendiri."* |
+
+---
+
+## 6. Pola Komponen Inti (Component Blueprints)
+
+### A. The Zen Focus Screen (Timer 2-Menit)
+Saat pengguna menekan **"Mulai 2 Menit"**, seluruh UI dashboard disembunyikan. Yang tampak di layar hanyalah:
+1. Satu micro-step tunggal yang sedang dikerjakan.
+2. Hitungan mundur `02:00` besar dengan font monospace.
+3. Tombol darurat bebas rasa bersalah: *"Saya Mau Berhenti"*.
+
+```tsx
+// Contoh Blueprint Zen Timer
+<div className="min-h-screen bg-[var(--mula-bg-canvas)] flex flex-col items-center justify-center p-6 text-center">
+  <span className="px-4 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 mb-4">
+    Langkah 1: Buka dokumen skripsi & ketik 1 kalimat
+  </span>
+
+  <div className="font-mono text-7xl font-extrabold tracking-tight text-[var(--mula-sage-600)] dark:text-[var(--mula-sage-500)] my-6">
+    {formattedTime}
+  </div>
+
+  <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mb-8">
+    Hanya fokus pada satu aksi ini. Kamu berhak berhenti sepenuhnya saat bel berbunyi.
+  </p>
+
+  <button 
+    onClick={handlePermissiveExit}
+    className="text-xs text-slate-400 hover:text-slate-600 underline transition-colors"
+  >
+    Hentikan timer (Bebas rasa bersalah)
+  </button>
+</div>
+```
+
+### B. The Decision Modal (Layar Keputusan Pasca-2-Menit)
+Setelah 2 menit berakhir dan audio chime berbunyi, sajikan modal dengan **2 pilihan setara**:
+1. **Opsi 1 (Berhenti Sekarang)**: Tombol abu-abu/indigo netral. Memberikan validasi positif bahwa pengguna sudah sukses mengalahkan inersia.
+2. **Opsi 2 (Sedang Semangat, Lanjut!)**: Tombol emas amber yang bersinar lembut. Mengalihkan ke timer momentum 15 menit atau stopwatch mengalir.
+
+---
+
+## 7. Checklist Implementasi untuk AI Agent
+
+Sebelum menyelesaikan tugas pembuatan komponen atau halaman, verifikasi hal-hal berikut:
+- [ ] Apakah warna latar menggunakan `--mula-bg-canvas` (`#FBFBF9`) bukan `#FFFFFF` murni di light mode?
+- [ ] Apakah tombol aksi primer menggunakan token warna Warm Amber (`#F59E0B`) atau Sage (`#2D6A4F`)?
+- [ ] Apakah ada teks yang memicu rasa bersalah (*guilt/shame*)? Jika ada, ganti segera dengan tone permisif.
+- [ ] Apakah timer countdown menggunakan font monospace (`JetBrains Mono` / monospace)?
+- [ ] Apakah sudut komponen menggunakan radius minimal `12px` (`rounded-xl`) atau `24px` (`rounded-2xl`)?
+- [ ] Apakah interaksi audio menggunakan fungsi `playZenChime()` berbasis Web Audio API tanpa dependensi file mp3 eksternal?
+- [ ] Apakah komponen responsif dan berfungsi dalam status *offline* PWA?
