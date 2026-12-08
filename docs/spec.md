@@ -1,6 +1,6 @@
 # Mula — Spesifikasi Aplikasi
 
-**Mula** (*Two-Minute Task Catalyst*) adalah PWA local-first untuk membantu orang dengan executive dysfunction/ADHD melewati *task paralysis*: pecah tugas besar menjadi aksi mikro 30 detik, jalankan timer 2 menit, lalu beri pilihan bebas rasa bersalah — berhenti atau lanjut momentum.
+**Mula** (*Two-Minute Task Catalyst*) adalah PWA local-first untuk membantu orang dengan executive dysfunction/ADHD melewati *task paralysis*: pecah tugas besar menjadi aksi mikro 30 detik, jalankan timer fokus singkat (default 2 menit), lalu beri pilihan bebas rasa bersalah — berhenti atau lanjut momentum.
 
 - **Tagline**: *"Cukup dua menit. Mulai saja."*
 - **Stack**: Vite + Alpine.js 3 + Tailwind CSS v4 + Dexie.js (IndexedDB) + `vite-plugin-pwa`.
@@ -12,7 +12,7 @@
 ## 1. Prinsip Produk
 
 1. **Low cognitive load** — satu fokus aksi, tanpa dashboard penuh widget.
-2. **Guilt-free** — berhenti setelah 2 menit adalah keberhasilan; tidak ada streak punitive atau pesan menghakimi.
+2. **Guilt-free** — berhenti setelah sesi awal adalah keberhasilan; tidak ada streak punitive atau pesan menghakimi.
 3. **Dopamine catalyst** — aksen amber dipakai selektif untuk memicu momentum.
 4. **Micro-action clarity** — tugas selalu dipecah menjadi aksi fisik kecil (mis. "buka dokumen dan ketik judul").
 
@@ -48,7 +48,6 @@ Detail lengkap ada di `docs/design.md`; token di `tokens/tokens.css` dan `tokens
 | Timer | Web Worker (`src/timer-worker.js`) | Akurat saat tab background/minimize |
 | Audio | Web Audio API (`playZenChime()`) | Synth 528/660/792 Hz, tanpa file audio |
 | Notifikasi | Web Notifications API | Opsional, fallback diam |
-| Kalender | Parser iCal (`src/ical.js`) | Fetch feed publik/rahasia, best-effort + proxy opsional |
 
 **Rekomendasi database offline**: Dexie.js (API bersih, transaksi & index, ±25KB, cocok untuk skema task/subtask/session). Alternatif: `idb` (wrapper lebih tipis), `wa-sqlite`+OPFS (jika butuh SQL kompleks). Hindari `localStorage` (limit 5MB, sinkron) dan PouchDB (berat, butuh sync server).
 
@@ -64,14 +63,15 @@ src/main.js                # appShell() + registrasi SW + wiring state
 
 src/db.js                  # skema Dexie & helper CRUD
 src/audio.js               # playZenChime()
-src/ical.js                # parser .ics
+src/backup.js              # serialisasi & validasi cadangan JSON
 src/timer-core.js          # logika tick timer (unit-testable)
 src/timer-worker.js        # countdown Web Worker
 src/task-utils.js          # pickNextSubtask()
-src/style.css              # Tailwind + token + komponen UI
+src/style.css              # Tailwind + token + font lokal + komponen UI
 tokens/                    # design tokens
+public/fonts/              # woff2 latin (Plus Jakarta Sans, JetBrains Mono)
 public/icons/              # PNG PWA (any + maskable) & apple-touch-icon
-tests/                     # Vitest (db, timer, ical, task-utils)
+tests/                     # Vitest (db, timer, task-utils, backup)
 ```
 
 State flow: `appShell().init()` memuat task dari Dexie → render via Alpine. Semua mutasi lewat helper di `src/db.js` lalu `refreshTasks()`. Timer worker mengirim `tick`/`done`; saat `done` → chime + notifikasi + decision modal.
@@ -91,7 +91,7 @@ interface Task {
   notes?: string;
   tags: string[];             // mis. ['#skripsi']
   targetDate?: string | null; // ISO
-  source: 'manual' | 'calendar' | 'integration';
+  source: 'manual' | 'integration';
   externalId?: string | null;
   status: 'todo' | 'in_progress' | 'completed' | 'archived';
   subtasks: Subtask[];
@@ -123,38 +123,51 @@ interface FocusSession {
 ### 6.1 Menambah & mengelola tugas
 - **Quick Add**: judul saja; tag dan target waktu tersembunyi di balik "Opsi lainnya".
 - **Edit**: satu modal untuk judul, tag, target waktu, sekaligus daftar langkah (subtask).
-- **Hapus**: tombol ikon dengan konfirmasi.
-- **Filter**: chip "Semua" + tag.
-- **Status subtask**: checkbox di kartu langsung tersimpan ke IndexedDB.
+- **Hapus**: tombol ikon → konfirmasi inline di kartu ("Hapus tugas ini?"). Setelah dihapus muncul bilah "Urungkan" selama 6 detik.
+- **Filter**: chip "Semua" + tag. Bila filter tidak menemukan apa pun, tampil pesan khusus + tombol "Lihat semua tugas" (bukan empty state "belum ada tugas").
+- **Status subtask**: checkbox di kartu langsung tersimpan ke IndexedDB; seluruh baris langkah menjadi area klik.
 
 ### 6.2 Pemecahan tugas (guided decomposition)
 - Tombol "Pecah" membuka modal: *"Apa satu aksi fisik paling mudah yang bisa kamu lakukan dalam 30 detik pertama?"*
 - Mendukung **beberapa langkah sekaligus** (bukan hanya satu); langkah pertama ditandai `isFirstStep`.
 - Langkah bisa ditambah/dihapus, termasuk saat edit.
 
-### 6.3 Timer 2 menit (Zen Focus)
-1. "Mulai 2 Menit" memilih **subtask pertama yang belum selesai** (`pickNextSubtask`); jika semua selesai, tampilkan judul tugas.
-2. Layar Zen menampilkan satu langkah aktif (monospace countdown 02:00) + tombol keluar permisif.
-3. Langkah lain yang belum selesai ditampilkan sebagai informasi sekunder ("Langkah berikutnya", gaya muted, scrollable) agar fokus tetap pada satu aksi.
-4. Timer berjalan di Web Worker; saat 0 → `playZenChime()`, notifikasi (jika diizinkan), dan decision modal.
+### 6.3 Timer fokus (Zen Focus)
+1. Tombol "Mulai {N} Menit" (N = durasi sesi awal, default 2) memilih **subtask pertama yang belum selesai** (`pickNextSubtask`); jika semua selesai, tampilkan judul tugas.
+2. Layar Zen menampilkan satu langkah aktif, countdown monospace besar (`role="timer"`, tanpa `aria-live` agar tidak dibacakan tiap detik), lalu penjelasan singkat.
+3. Langkah lain yang belum selesai ditampilkan **di bawah timer** sebagai informasi sekunder ("Langkah berikutnya", gaya muted, scrollable) agar fokus tetap pada satu aksi.
+4. Timer berjalan di Web Worker; saat 0 → `playZenChime()`, notifikasi (jika diizinkan), pengumuman `aria-live`, dan decision modal.
 
 ### 6.4 Decision loop
-- **Berhenti sekarang** (netral): simpan sesi `stopped_at_2min`, tandai subtask selesai, kembali ke dashboard.
-- **Lanjut momentum** (amber): timer 15 menit, simpan sesi `extended_focus`.
-- Kedua opsi setara dan tanpa penalti.
+- **Berhenti sekarang** (netral): simpan sesi (`stopped_at_2min` untuk sesi awal, `extended_focus` untuk momentum), tandai subtask selesai, kembali ke dashboard.
+- **Lanjut momentum** (amber): timer sesuai durasi momentum (default 15 menit), tandai subtask selesai.
+- Kedua opsi setara secara visual (lebar, tinggi, dan bobot sama) dan tanpa penalti. `role="alertdialog"`, tidak bisa ditutup dengan Escape/klik luar.
+- Copy menyesuaikan mode dan durasi: sesi awal memakai "{N} menit pertama…", momentum memakai "{M} menit fokus…" dengan tombol "Tambah {M} menit lagi" / "Cukup di sini".
 
-### 6.5 Kalender (opsional)
-- URL iCal + proxy opsional di Settings → fetch → parse event hari ini → buat task `source: 'calendar'` (dedupe via `externalId`), best-effort terhadap CORS.
+### 6.5 Pengaturan timer & notifikasi
+- Settings → **Timer**: "Sesi awal (menit)" (1–60, default 2) dan "Momentum (menit)" (1–120, default 15), disimpan di `localStorage` (`mula-focus-minutes`, `mula-momentum-minutes`).
+- Field bersifat draft: "Simpan" menyimpan dan meng-clamp nilai; "Batal" membuang perubahan.
+- Settings → **Notifikasi**: tombol izin dengan umpan balik inline (`role="status"`).
+- Nilai timer berlaku pada sesi berikutnya; sesi yang sedang berjalan memakai durasi saat dimulai.
+
+### 6.6 Cadangan data
+- **Ekspor**: unduh `mula-backup-YYYY-MM-DD.json` berisi `{ app, version, exportedAt, tasks }`.
+- **Impor**: pilih berkas JSON → validasi (`src/backup.js`) → konfirmasi inline menampilkan jumlah tugas → `replaceTasks` (ID sama ditimpa).
+- Berkas tidak valid ditolak dengan pesan yang bisa dibaca di Settings.
 
 ---
 
 ## 7. UI & Aksesibilitas
 
-- Satu komponen Alpine `appShell` berisi state, getter (`filteredTasks`, `zenOtherSubtasks`, `continuedCount`, `formattedTime`, dll.), dan aksi.
-- Modal: overlay blur, tombol close ikon, klik luar menutup, tombol Batal/Simpan konsisten.
-- Header: logo + tagline, ikon tema (terang/gelap), ikon pengaturan, tombol "Pasang" saat install prompt tersedia.
-- Form: label eksplisit, `aria-label` pada tombol ikon, focus ring, kontras memadai, dukungan `prefers-reduced-motion`.
-- Tema gelap diterapkan sebelum paint (inline script di `<head>`) untuk mencegah kilatan putih saat reload.
+- Satu komponen Alpine `appShell` berisi state, getter (`filteredTasks`, `zenOtherSubtasks`, `continuedCount`, `formattedTime`, `decisionTitle`, dll.), dan aksi.
+- **Modal**: overlay redup + blur ringan, `role="dialog"`/`alertdialog` + `aria-modal` + `aria-labelledby`, fokus dipindah ke modal saat dibuka dan dikembalikan saat ditutup, Tab terkurung di dalam modal, Escape menutup (kecuali decision), scroll latar terkunci (`body.mula-modal-open`) dan layar di belakang diberi `inert`.
+- **Form**: setiap input punya `<label for>` (atau `aria-label`); placeholder bukan pengganti label. Baris checkbox dibungkus `<label>` sehingga teks langkah menjadi nama aksesibel sekaligus area klik.
+- **Target sentuh**: minimal 44px untuk tombol, ikon, chip filter, input, dan baris checkbox.
+- **Status dinamis**: region `aria-live="polite"` mengumumkan tugas ditambah/dihapus/dipulihkan, sesi selesai, dan hasil pengaturan.
+- Header: logo + judul, **jam saat ini** (monospace 12px, muted, `tabular-nums`, di samping judul), tagline, ikon tema (terang/gelap), ikon pengaturan, ikon "Pasang aplikasi" saat prompt tersedia (layar ≥640px; di ponsel aksi pasang ada di Settings).
+- **Empty state** dibedakan: belum ada tugas vs filter kosong; saat memuat, tampil skeleton (bukan empty state).
+- Tema gelap diterapkan sebelum paint (inline script di `<head>`) dan `meta[theme-color]` ikut berubah.
+- Kontras teks kecil memenuhi WCAG AA (≥ 4.5:1) di light dan dark.
 
 ---
 
@@ -165,22 +178,22 @@ interface FocusSession {
 - **Service worker**: precache app shell (`cleanupOutdatedCaches`, `skipWaiting`, `clientsClaim`), registrasi manual via `virtual:pwa-register`.
 - **Update**: halaman reload otomatis sekali saat SW baru mengambil alih (`controllerchange`, hanya jika sebelumnya sudah dikontrol SW). Settings menampilkan versi + waktu build dan tombol **Muat ulang** (unregister SW + hapus cache).
 - **Dev**: SW nonaktif di `npm run dev`; gunakan `npm run dev:pwa` untuk menguji install prompt.
-- **Install**: `beforeinstallprompt` disimpan; tombol "Pasang" di header dan Settings. Jika tidak tersedia, tampilkan petunjuk manual (ikon address bar / menu ⋮).
-- **Offline**: seluruh fitur inti (CRUD task, timer, audio, sesi) berjalan tanpa jaringan.
+- **Install**: `beforeinstallprompt` disimpan; ikon pasang di header (layar ≥640px) dan kartu "Pasang aplikasi" di Settings. Jika tidak tersedia, tampilkan petunjuk manual (ikon address bar / menu ⋮ / Bagikan → Tambah ke Layar Utama).
+- **Offline**: seluruh fitur inti (CRUD task, timer, audio, sesi) berjalan tanpa jaringan. Font di-`self-host` dari `public/fonts/` (precache SW), sehingga tipografi tidak berubah saat offline dan tidak ada permintaan ke Google Fonts.
 
 ---
 
 ## 9. Testing & Verifikasi
 
-**Otomatis (Vitest, `tests/`)** — saat ini 8 test:
+**Otomatis (Vitest, `tests/`)** — saat ini 11 test:
 - `timer.test.js` — logika tick & kondisi selesai.
 - `db.test.js` — CRUD, subtask, toggle status, session.
-- `ical.test.js` — parsing event `.ics`.
 - `task-utils.test.js` — pemilihan subtask berikutnya.
+- `backup.test.js` — serialisasi, validasi, dan normalisasi berkas cadangan.
 
 **Manual**:
 1. PWA: prompt install muncul, app bisa dibuka offline (Chrome/Safari).
-2. Timer sleep test: jalankan 2 menit, kunci layar/minimize, pastikan chime + notifikasi tepat waktu.
+2. Timer sleep test: jalankan sesi awal, kunci layar/minimize, pastikan chime + notifikasi tepat waktu.
 3. Flow psikologis: "Pecah → Mulai → Berhenti" memberi feedback positif tanpa penalti.
 4. Cek konsistensi tema (tanpa flash) dan install dari Settings.
 
@@ -189,7 +202,7 @@ interface FocusSession {
 ## 10. Status & Roadmap
 
 Status detail ada di `task.md`. Ringkas:
-- **Selesai**: scaffold & brand, CRUD task/subtask + edit, pemecahan multi-langkah, timer 2 menit, decision loop & sesi, chime, notifikasi, install prompt, iCal, PWA offline, unit test.
+- **Selesai**: scaffold & brand, CRUD task/subtask + edit, pemecahan multi-langkah, timer dengan durasi yang bisa diatur, decision loop & sesi, chime, notifikasi, install prompt, PWA offline, unit test, audit aksesibilitas (label, dialog, fokus, kontras, target sentuh), font lokal, ekspor/impor cadangan, jam dashboard.
 - **Ditunda**: AI breakdown (Gemini).
 - **Perlu manual**: audit Lighthouse PWA, timer sleep test di perangkat fisik, uji flow psikologis.
 
@@ -199,10 +212,11 @@ Status detail ada di `task.md`. Ringkas:
 
 - Tambah/edit/hapus task & subtask, offline.
 - Pecah tugas menjadi beberapa langkah mikro.
-- Timer 2 menit akurat saat background; chime berbunyi di 0.
+- Timer fokus akurat saat background; durasi sesi awal & momentum dapat diatur (default 2 & 15 menit); chime berbunyi di 0.
 - Decision modal dua opsi setara tanpa rasa bersalah; sesi tersimpan.
 - PWA installable & dapat dipakai offline.
 - Tidak ada teks/UX yang memicu rasa bersalah; visual mengikuti `docs/design.md`.
+- Navigasi keyboard: modal dapat dibuka/ditutup (Escape), fokus terkurung, semua input berlabel; teks kecil lolos kontras WCAG AA.
 
 ---
 

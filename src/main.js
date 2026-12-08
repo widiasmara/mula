@@ -1,29 +1,49 @@
 import Alpine from 'alpinejs';
 import './style.css';
 import {
-  db, loadTasks, createTask, updateTask, deleteTask,
+  loadTasks, createTask, updateTask, deleteTask, replaceTasks,
   toggleSubtask as toggleSubtaskDb, addSession
 } from './db.js';
 import { playZenChime } from './audio.js';
-import { parseIcal } from './ical.js';
 import { pickNextSubtask } from './task-utils.js';
+import { serializeBackup, parseBackup } from './backup.js';
 import { registerSW } from 'virtual:pwa-register';
 
 window.Alpine = Alpine;
 
 const STORAGE_THEME = 'mula-theme';
-const STORAGE_ICAL = 'mula-ical-url';
-const STORAGE_PROXY = 'mula-proxy-url';
+const STORAGE_FOCUS = 'mula-focus-minutes';
+const STORAGE_MOMENTUM = 'mula-momentum-minutes';
+const DEFAULT_FOCUS_MINUTES = 2;
+const DEFAULT_MOMENTUM_MINUTES = 15;
+const MAX_FOCUS_MINUTES = 60;
+const MAX_MOMENTUM_MINUTES = 120;
+
+const clampMinutes = (value, fallback, max) => {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n) || n < 1) return fallback;
+  return Math.min(n, max);
+};
+const readMinutes = (key, fallback, max) => {
+  const stored = localStorage.getItem(key);
+  return stored === null ? fallback : clampMinutes(stored, fallback, max);
+};
 
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 const BUILD_TIME = typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : '';
 
 function uuid() { return (crypto.randomUUID && crypto.randomUUID()) || Math.random().toString(36).slice(2); }
 
+// Objek di state Alpine adalah Proxy; IndexedDB tidak bisa menyimpan Proxy.
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 Alpine.data('appShell', () => ({
   view: 'dashboard',
   modal: null,
   theme: localStorage.getItem(STORAGE_THEME) || 'light',
+  loaded: false,
   tasks: [],
   newTitle: '',
   newTags: '',
@@ -37,13 +57,29 @@ Alpine.data('appShell', () => ({
   editTargetDate: '',
   editSubtasks: [],
 
-  icalUrl: localStorage.getItem(STORAGE_ICAL) || '',
-  proxyUrl: localStorage.getItem(STORAGE_PROXY) || '',
-  loading: false,
+  focusMinutes: readMinutes(STORAGE_FOCUS, DEFAULT_FOCUS_MINUTES, MAX_FOCUS_MINUTES),
+  momentumMinutes: readMinutes(STORAGE_MOMENTUM, DEFAULT_MOMENTUM_MINUTES, MAX_MOMENTUM_MINUTES),
+  formFocusMinutes: DEFAULT_FOCUS_MINUTES,
+  formMomentumMinutes: DEFAULT_MOMENTUM_MINUTES,
+  notifHint: '',
 
+  clockLabel: '',
+  clockISO: '',
+  clockTimer: null,
+
+  pendingImport: null,
+  importMsg: '',
+  importError: '',
+
+  pendingDeleteId: null,
+  lastDeleted: null,
+  undoTimer: null,
+
+  announcement: '',
   currentStep: '',
-  remaining: 120,
-  timerMode: '2min',
+  remaining: DEFAULT_FOCUS_MINUTES * 60,
+  activeTotalSeconds: DEFAULT_FOCUS_MINUTES * 60,
+  timerMode: 'focus',
   activeTaskId: null,
   activeSubtaskId: null,
   timerWorker: null,
@@ -93,21 +129,56 @@ Alpine.data('appShell', () => ({
     const s = (this.remaining % 60).toString().padStart(2, '0');
     return `${m}:${s}`;
   },
+  get decisionTitle() {
+    if (this.timerMode === 'momentum') {
+      const word = this.momentumMinutes === 15 ? 'Lima belas' : this.momentumMinutes;
+      return `${word} menit fokus sudah kamu beri.`;
+    }
+    const word = this.focusMinutes === 2 ? 'Dua' : this.focusMinutes;
+    return `${word} menit pertama berhasil kamu lewati.`;
+  },
+  get decisionBody() {
+    return this.timerMode === 'momentum'
+      ? 'Satu hal sudah mendapat ruang penuh. Pilih yang paling pas untukmu sekarang.'
+      : 'Titik tersulit adalah memulai — dan kamu sudah melewatinya.';
+  },
+  get decisionPrimary() {
+    return this.timerMode === 'momentum'
+      ? `Tambah ${this.momentumMinutes} menit lagi`
+      : 'Sedang semangat, lanjut!';
+  },
+  get decisionSecondary() {
+    return this.timerMode === 'momentum' ? 'Cukup di sini' : 'Saya berhenti sekarang';
+  },
 
   async init() {
     this.applyTheme();
+    this.updateClock();
+    this.clockTimer = setInterval(() => this.updateClock(), 15000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) this.updateClock();
+    });
+
     this.tasks = await loadTasks();
+    this.loaded = true;
+
     this.timerWorker = new Worker(new URL('./timer-worker.js', import.meta.url), { type: 'module' });
     this.timerWorker.onmessage = (e) => {
       if (e.data.type === 'tick') this.remaining = e.data.remaining;
       if (e.data.type === 'done') {
         playZenChime();
         if (Notification.permission === 'granted') {
-          try { new Notification('Mula', { body: 'Dua menit selesai. Pilih lanjut atau berhenti.' }); } catch(_) {}
+          try { new Notification('Mula', { body: 'Waktu fokus selesai. Pilih lanjut atau berhenti.' }); } catch (_) {}
         }
         this.modal = 'decision';
+        this.announce('Waktu fokus selesai. Pilih lanjut atau berhenti.');
       }
     };
+
+    this.$watch('modal', (value) => this.handleModalChange(value));
+    this._onKeydown = (e) => this.handleKeydown(e);
+    document.addEventListener('keydown', this._onKeydown);
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       this.deferredInstall = e;
@@ -133,8 +204,74 @@ Alpine.data('appShell', () => ({
     }
   },
 
+  announce(message) {
+    this.announcement = '';
+    this.$nextTick(() => { this.announcement = message; });
+  },
+
+  updateClock() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    this.clockLabel = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    this.clockISO = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  },
+
+  handleModalChange(value) {
+    const open = !!value;
+    document.body.classList.toggle('mula-modal-open', open);
+    document.querySelectorAll('[data-screen]').forEach((el) => { el.inert = open; });
+
+    if (!open) {
+      if (this._lastFocus && document.contains(this._lastFocus)) this._lastFocus.focus();
+      this._lastFocus = null;
+      return;
+    }
+
+    this._lastFocus = document.activeElement;
+    this.$nextTick(() => {
+      const root = document.querySelector(`[data-modal="${value}"] .mula-modal`);
+      if (root) root.focus();
+    });
+  },
+
+  handleKeydown(e) {
+    if (!this.modal) return;
+    if (e.key === 'Escape') {
+      // Decision loop harus dipilih secara sadar; modal lain boleh ditutup.
+      if (this.modal !== 'decision') {
+        e.preventDefault();
+        this.closeModal();
+      }
+      return;
+    }
+    if (e.key !== 'Tab') return;
+
+    const root = document.querySelector(`[data-modal="${this.modal}"] .mula-modal`);
+    if (!root) return;
+    const items = [...root.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === root)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  },
+
+  closeModal() {
+    this.modal = null;
+  },
+
   applyTheme() {
-    document.documentElement.classList.toggle('dark', this.theme === 'dark');
+    const dark = this.theme === 'dark';
+    document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#0F172A' : '#3B7A57');
   },
   toggleTheme() {
     this.theme = this.theme === 'dark' ? 'light' : 'dark';
@@ -151,6 +288,7 @@ Alpine.data('appShell', () => ({
     this.newTags = '';
     this.newTargetDate = '';
     this.showOptional = false;
+    this.announce('Tugas ditambahkan.');
   },
 
   async toggleSubtask(taskId, subtaskId) {
@@ -158,17 +296,37 @@ Alpine.data('appShell', () => ({
     await this.refreshTasks();
   },
 
-  async deleteTask(id) {
-    if (!confirm('Hapus tugas ini?')) return;
-    await deleteTask(id);
-    this.tasks = this.tasks.filter(t => t.id !== id);
+  askDelete(id) {
+    this.pendingDeleteId = id;
+  },
+  cancelDelete() {
+    this.pendingDeleteId = null;
+  },
+  async confirmDelete(task) {
+    // Simpan salinan polos (bukan Proxy Alpine) agar bisa dipulihkan ke IndexedDB.
+    const snapshot = plain(task);
+    await deleteTask(task.id);
+    this.tasks = this.tasks.filter(t => t.id !== task.id);
+    this.pendingDeleteId = null;
+    this.lastDeleted = snapshot;
+    clearTimeout(this.undoTimer);
+    this.undoTimer = setTimeout(() => { this.lastDeleted = null; }, 6000);
+    this.announce('Tugas dihapus. Kamu bisa mengurungkannya.');
+  },
+  async undoDelete() {
+    if (!this.lastDeleted) return;
+    await replaceTasks([plain(this.lastDeleted)]);
+    clearTimeout(this.undoTimer);
+    this.lastDeleted = null;
+    await this.refreshTasks();
+    this.announce('Tugas dipulihkan.');
   },
 
   openEdit(task) {
     this.editTaskId = task.id;
     this.editTitle = task.title;
     this.editTags = (task.tags || []).join(', ');
-    this.editTargetDate = task.targetDate ? task.targetDate.slice(0,16) : '';
+    this.editTargetDate = task.targetDate ? task.targetDate.slice(0, 16) : '';
     this.editSubtasks = (task.subtasks || []).map(s => ({ ...s }));
     this.modal = 'edit';
   },
@@ -186,18 +344,21 @@ Alpine.data('appShell', () => ({
     })).filter(s => s.title);
     await updateTask(this.editTaskId, { title: this.editTitle.trim(), tags, targetDate: this.editTargetDate || null, subtasks: subs });
     await this.refreshTasks();
-    this.modal = null;
+    this.closeModal();
+    this.announce('Perubahan tugas disimpan.');
   },
 
-  startTwoMinutes(task) {
+  startFocus(task) {
     const next = pickNextSubtask(task);
+    const seconds = this.focusMinutes * 60;
     this.activeTaskId = task.id;
     this.activeSubtaskId = next ? next.id : null;
     this.currentStep = next ? next.title : task.title;
-    this.remaining = 120;
-    this.timerMode = '2min';
+    this.remaining = seconds;
+    this.activeTotalSeconds = seconds;
+    this.timerMode = 'focus';
     this.view = 'zen';
-    this.timerWorker.postMessage({ type: 'start', seconds: 120 });
+    this.timerWorker.postMessage({ type: 'start', seconds });
   },
 
   permissiveExit() {
@@ -205,38 +366,40 @@ Alpine.data('appShell', () => ({
     this.view = 'dashboard';
   },
 
+  async recordSession(outcome) {
+    if (!this.activeTaskId) return;
+    const total = this.activeTotalSeconds;
+    await addSession(this.activeTaskId, {
+      id: uuid(),
+      startedAt: Date.now() - Math.max(0, total - this.remaining) * 1000,
+      durationSeconds: Math.max(0, total - this.remaining),
+      outcome
+    });
+  },
+
   async stopNow() {
     this.timerWorker.postMessage({ type: 'stop' });
-    if (this.activeTaskId) {
-      await addSession(this.activeTaskId, {
-        id: uuid(),
-        startedAt: Date.now() - (120 - this.remaining) * 1000,
-        durationSeconds: 120 - this.remaining,
-        outcome: 'stopped_at_2min'
-      });
-      if (this.activeSubtaskId) await toggleSubtaskDb(this.activeTaskId, this.activeSubtaskId);
-    }
+    await this.recordSession(this.timerMode === 'momentum' ? 'extended_focus' : 'stopped_at_2min');
+    if (this.activeSubtaskId) await toggleSubtaskDb(this.activeTaskId, this.activeSubtaskId);
     await this.refreshTasks();
-    this.modal = null;
+    this.closeModal();
     this.view = 'dashboard';
+    this.announce('Sesi disimpan. Tidak ada yang terlewat.');
   },
 
   async continueMomentum() {
+    if (this.activeTaskId && this.activeSubtaskId) await toggleSubtaskDb(this.activeTaskId, this.activeSubtaskId);
+    // Langkah sudah selesai; lepaskan penanda agar tidak ter-toggle dua kali saat sesi berakhir.
+    this.activeSubtaskId = null;
+    const seconds = this.momentumMinutes * 60;
     this.timerMode = 'momentum';
-    this.remaining = 900;
-    this.modal = null;
+    this.remaining = seconds;
+    this.activeTotalSeconds = seconds;
+    this.closeModal();
     this.view = 'zen';
-    this.timerWorker.postMessage({ type: 'start', seconds: 900 });
-    if (this.activeTaskId) {
-      await addSession(this.activeTaskId, {
-        id: uuid(),
-        startedAt: Date.now(),
-        durationSeconds: 900,
-        outcome: 'extended_focus'
-      });
-      if (this.activeSubtaskId) await toggleSubtaskDb(this.activeTaskId, this.activeSubtaskId);
-      await this.refreshTasks();
-    }
+    this.timerWorker.postMessage({ type: 'start', seconds });
+    await this.refreshTasks();
+    this.announce(`${this.momentumMinutes} menit momentum dimulai.`);
   },
 
   async refreshTasks() {
@@ -244,52 +407,87 @@ Alpine.data('appShell', () => ({
   },
 
   openSettings() {
+    this.formFocusMinutes = this.focusMinutes;
+    this.formMomentumMinutes = this.momentumMinutes;
+    this.notifHint = '';
+    this.pendingImport = null;
+    this.importMsg = '';
+    this.importError = '';
     this.modal = 'settings';
   },
   saveSettings() {
-    localStorage.setItem(STORAGE_ICAL, this.icalUrl);
-    localStorage.setItem(STORAGE_PROXY, this.proxyUrl);
-    this.modal = null;
+    const focus = clampMinutes(this.formFocusMinutes, DEFAULT_FOCUS_MINUTES, MAX_FOCUS_MINUTES);
+    const momentum = clampMinutes(this.formMomentumMinutes, DEFAULT_MOMENTUM_MINUTES, MAX_MOMENTUM_MINUTES);
+    this.focusMinutes = focus;
+    this.momentumMinutes = momentum;
+    localStorage.setItem(STORAGE_FOCUS, String(focus));
+    localStorage.setItem(STORAGE_MOMENTUM, String(momentum));
+    this.closeModal();
+    this.announce(`Durasi disimpan: ${focus} menit dan ${momentum} menit.`);
   },
 
-  async fetchCalendar() {
-    if (!this.icalUrl) return;
-    this.loading = true;
-    try {
-      const url = this.proxyUrl ? this.proxyUrl + encodeURIComponent(this.icalUrl) : this.icalUrl;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('fetch failed');
-      const text = await res.text();
-      const events = parseIcal(text);
-      const today = new Date().toDateString();
-      for (const ev of events) {
-        if (new Date(ev.start).toDateString() !== today) continue;
-        if (this.tasks.some(t => t.externalId === ev.uid)) continue;
-        const t = await createTask(ev.summary || 'Event kalender', [], ev.start);
-        await updateTask(t.id, { source: 'calendar', externalId: ev.uid, targetDate: ev.start });
-        this.tasks.unshift({ ...t, source: 'calendar', externalId: ev.uid, targetDate: ev.start });
-      }
-      await this.refreshTasks();
-    } catch (e) {
-      console.warn(e);
-      alert('Gagal mengambil kalender (mungkin CORS). Coba gunakan proxy URL di Settings.');
-    } finally {
-      this.loading = false;
+  async requestNotif() {
+    if (!('Notification' in window)) {
+      this.notifHint = 'Browser ini tidak mendukung notifikasi. Timer tetap berbunyi.';
+      return;
     }
+    const permission = await Notification.requestPermission();
+    this.notifHint = permission === 'granted'
+      ? 'Notifikasi aktif saat timer selesai.'
+      : 'Izin notifikasi belum diberikan. Timer tetap berbunyi saat selesai.';
+    this.announce(this.notifHint);
+  },
+
+  exportData() {
+    const blob = new Blob([JSON.stringify(serializeBackup(this.tasks), null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mula-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.announce('Cadangan data diunduh.');
+  },
+
+  async importData(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    this.importError = '';
+    this.pendingImport = null;
+    try {
+      const tasks = parseBackup(await file.text());
+      this.pendingImport = tasks;
+      this.importMsg = `${tasks.length} tugas siap diimpor. Tugas dengan ID sama akan ditimpa.`;
+      this.announce(this.importMsg);
+    } catch (e) {
+      this.importError = e.message || 'Berkas tidak bisa dibaca.';
+    }
+  },
+  cancelImport() {
+    this.pendingImport = null;
+    this.importMsg = '';
+  },
+  async confirmImport() {
+    if (!this.pendingImport) return;
+    await replaceTasks(plain(this.pendingImport));
+    const count = this.pendingImport.length;
+    this.pendingImport = null;
+    this.importMsg = '';
+    await this.refreshTasks();
+    this.announce(`${count} tugas diimpor.`);
   },
 
   async installApp() {
     if (!this.deferredInstall) {
-      this.installHint = 'Browser ini belum menawarkan instalasi otomatis. Di Chrome desktop, gunakan ikon instal di address bar atau menu ⋮ → "Install Mula". Pastikan dibuka via localhost atau HTTPS.';
+      this.installHint = 'Browser ini belum menawarkan instalasi otomatis. Di Chrome desktop, gunakan ikon instal di address bar atau menu ⋮ → "Install Mula". Di iPhone, buka menu Bagikan → "Tambah ke Layar Utama".';
       return;
     }
     this.deferredInstall.prompt();
     await this.deferredInstall.userChoice;
     this.deferredInstall = null;
-  },
-
-  requestNotif() {
-    if ('Notification' in window) Notification.requestPermission();
   },
 
   async forceRefresh() {

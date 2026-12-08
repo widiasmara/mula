@@ -26,12 +26,22 @@ Baca **`AGENTS.md`** (instruksi kerja: acuan spesifikasi & desain, batasan imple
 - CRUD task & subtask offline
 - Pecah tugas jadi beberapa micro-step
 - Edit task
-- Timer 2 menit (Web Worker) + decision modal
+- Timer fokus (Web Worker) dengan durasi yang bisa diatur + decision modal (sesi awal / momentum)
+- Jam saat ini di header dashboard
+- Ekspor & impor cadangan JSON (Settings → Data & cadangan)
 - PWA installable & offline
+
+## Aksesibilitas & keyboard
+- Semua input berlabel; modal memakai `role="dialog"`/`alertdialog` dengan fokus terkurung.
+- `Esc` menutup modal Edit/Pengaturan; Decision modal harus dipilih secara sadar.
+- Target sentuh minimal 44px; teks kecil memakai token kontras AA di light maupun dark.
+
+## Font & offline
+- Plus Jakarta Sans dan JetBrains Mono di-`self-host` di `public/fonts/` (subset latin) dan diprecache service worker. Tidak ada permintaan ke Google Fonts, jadi tipografi tetap sama saat offline.
 
 ## PWA / Install
 - Service worker hanya aktif saat build production (`npm run build` + `npm run preview`) dan di dev lewat `npm run dev:pwa` (`PWA_DEV=true`). `npm run dev` biasa tidak mendaftarkan service worker, agar cache dev tidak menyajikan versi lama.
-- Tombol "Pasang" muncul di header saat browser menawarkan prompt; alternatifnya buka Settings → "Pasang aplikasi" atau ikon instal di address bar Chrome / menu ⋮ → Install Mula.
+- Ikon "Pasang aplikasi" muncul di header pada layar ≥640px saat browser menawarkan prompt; di ponsel gunakan Settings → "Pasang aplikasi", atau ikon instal di address bar Chrome / menu ⋮ → Install Mula (iOS: Bagikan → Tambah ke Layar Utama).
 
 ## Cache & update
 - Update otomatis: service worker baru mengambil alih, lalu halaman reload sekali (lihat `controllerchange` di `src/main.js`).
@@ -48,3 +58,4 @@ Versi build dan waktu build ditampilkan di Settings untuk memudahkan verifikasi.
 ## Catatan
 - Ikon PWA PNG tersedia di `public/icons/` (any + maskable), digenerate dari `assets/brand/logo-app-icon.svg` dan `logo-app-icon-maskable.svg`.
 - Database lokal: Dexie.js (rekomendasi). Lihat spec §2.
+- Durasi timer tersimpan di `localStorage` (`mula-focus-minutes`, `mula-momentum-minutes`); default 2 dan 15 menit.

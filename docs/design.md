@@ -15,10 +15,10 @@ Aplikasi **Mula** dibangun berdasarkan prinsip penanganan *executive dysfunction
    - Hindari *dashboard overload* dengan belasan widget atau grafik rumit.
    - Saat pengguna membuka aplikasi dalam keadaan *overwhelmed*, tampilkan satu fokus aksi.
 2. **Guilt-Free & Permissive Architecture (Bebas Rasa Bersalah)**:
-   - Pengguna berhak 100% untuk berhenti setelah 2 menit tanpa penalti, tanpa peringatan merah, dan tanpa pesan yang menghakimi.
+   - Pengguna berhak 100% untuk berhenti setelah sesi awal tanpa penalti, tanpa peringatan merah, dan tanpa pesan yang menghakimi.
    - Tidak ada konsep *punitive streak loss* (tidak ada label "Kamu gagal mempertahankan streak").
 3. **Dopamine Catalyst (Percik Momentum)**:
-   - Aksen visual hangat (Warm Amber / Apricot) digunakan secara selektif sebagai pemicu dopamin (*spark*) saat memulai dan menyelesaikan 2 menit pertama.
+   - Aksen visual hangat (Warm Amber / Apricot) digunakan secara selektif sebagai pemicu dopamin (*spark*) saat memulai dan menyelesaikan sesi awal.
 4. **Micro-Action Clarity**:
    - Tugas tidak boleh disajikan sebagai monster besar. Selalu fasilitasi pemecahan menjadi aksi fisik 30 detik pertama (misal: *"Buka Google Docs dan ketik judul"* alih-alih *"Tulis skripsi"*).
 
@@ -56,7 +56,7 @@ Semua aset logo berbasis vektor SVG murni dan tersimpan di `assets/brand/`:
 
 ## 3. Sistem Desain Token (Design Tokens)
 
-Token desain tersedia dalam format JSON `tokens/design-tokens.json`, CSS Variables `tokens/tokens.css`, dan TypeScript `tokens/tokens.ts`.
+Token desain tersedia dalam format JSON `tokens/design-tokens.json` dan CSS Variables `tokens/tokens.css`.
 
 ### A. Palet Warna (Neuro-Inclusive Palette)
 
@@ -88,9 +88,10 @@ Token desain tersedia dalam format JSON `tokens/design-tokens.json`, CSS Variabl
 --mula-bg-surface: #FFFFFF;
 --mula-bg-surface-subtle: #F3F4F0;
 --mula-border: #E2E8F0;
+--mula-border-strong: #CBD5E1;
 --mula-text-primary: #0F172A;
 --mula-text-secondary: #475569;
---mula-text-muted: #94A3B8;
+--mula-text-muted: #5F7085;
 
 /* Brand Tokens */
 --mula-sage-500: #3B7A57;
@@ -104,20 +105,24 @@ Token desain tersedia dalam format JSON `tokens/design-tokens.json`, CSS Variabl
 --mula-bg-surface-subtle: #162032;
 --mula-border: #334155;
 --mula-text-primary: #F8FAFC;
---mula-text-secondary: #94A3B8;
+--mula-text-secondary: #CBD5E1;
+--mula-text-muted: #94A3B8;
 --mula-sage-500: #52B788;
 ```
+
+Catatan kontras: pasangan muted/sekunder di atas lolos WCAG AA (≥ 4.5:1) untuk teks kecil pada canvas, surface, dan surface-subtle. Tag memakai `text-mula-sage-dark` di light dan `dark:text-mula-sage` di dark.
 
 ### B. Tipografi
 - **Family**: 
   - Sans: `'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif`
   - Monospace (Timer): `'JetBrains Mono', 'Fira Code', monospace`
+- **Font lokal**: `public/fonts/*.woff2` (subset latin, variable weight) di-`@font-face` dari `src/style.css`; tidak ada permintaan ke Google Fonts sehingga tipografi tetap sama saat offline.
 - **Scale**:
   - `text-xs`: 12px (Meta info, tag)
   - `text-sm`: 14px (Subtext, petunjuk instruksi)
   - `text-base`: 16px (Teks tugas standar)
-  - `text-lg`: 18px (Judul kartu tugas)
-  - `text-2xl`: 24px (Judul modul)
+  - `text-xl`: 20px (Judul modal / h2)
+  - `text-2xl`: 24px (Judul aplikasi / h1)
   - `timer-display`: 64px - 72px (Countdown 02:00 di Zen Focus Mode)
 
 ### C. Radius & Bayangan (Radii & Elevation)
@@ -128,16 +133,19 @@ Token desain tersedia dalam format JSON `tokens/design-tokens.json`, CSS Variabl
 - Bayangan:
   - `box-shadow: 0 10px 25px -5px rgba(45, 106, 79, 0.08)` (Memberi kedalaman lembut berwarna sage, bukan hitam suram).
 
+### D. Target Sentuh
+Semua tombol, ikon, dan baris checkbox memiliki tinggi minimal `2.75rem` (44px). Chip filter memakai `min-h-11`. Input minimal 44px. Link teks (mis. "Hentikan timer") dibungkus `min-h-11` agar area klik tetap nyaman.
+
 ---
 
 ## 4. Audio Feedback: The Zen Solfeggio Chime
 
-Ketika timer 2 menit berakhir, aplikasi **TIDAK MENGGUNAKAN** suara alarm buzzer standar yang memicu lonjakan adrenalin / kepanikan. Aplikasi menggunakan synthesizer Web Audio API dengan triad nada harmoni **Solfeggio (528Hz, 660Hz, 792Hz)**.
+Ketika timer fokus berakhir, aplikasi **TIDAK MENGGUNAKAN** suara alarm buzzer standar yang memicu lonjakan adrenalin / kepanikan. Aplikasi menggunakan synthesizer Web Audio API dengan triad nada harmoni **Solfeggio (528Hz, 660Hz, 792Hz)**.
 
 ### Implementasi Wajib untuk Agent:
 ```typescript
 /**
- * Membunyikan gentle chime penutup 2 menit
+ * Membunyikan gentle chime penutup sesi fokus
  * Bebas dependensi file eksternal (100% offline-ready)
  */
 export function playZenChime(): void {
@@ -191,7 +199,7 @@ AI Agent yang menghasilkan antarmuka, teks tombol, placeholder, dan notifikasi *
 
 ## 6. Pola Komponen Inti (Component Blueprints)
 
-### A. The Zen Focus Screen (Timer 2-Menit)
+### A. The Zen Focus Screen (Timer Fokus)
 Saat pengguna menekan **"Mulai 2 Menit"**, seluruh UI dashboard disembunyikan. Yang tampak di layar hanyalah:
 1. Satu micro-step tunggal yang sedang dikerjakan.
 2. Hitungan mundur `02:00` besar dengan font monospace.
@@ -221,10 +229,24 @@ Saat pengguna menekan **"Mulai 2 Menit"**, seluruh UI dashboard disembunyikan. Y
 </div>
 ```
 
-### B. The Decision Modal (Layar Keputusan Pasca-2-Menit)
-Setelah 2 menit berakhir dan audio chime berbunyi, sajikan modal dengan **2 pilihan setara**:
-1. **Opsi 1 (Berhenti Sekarang)**: Tombol abu-abu/indigo netral. Memberikan validasi positif bahwa pengguna sudah sukses mengalahkan inersia.
-2. **Opsi 2 (Sedang Semangat, Lanjut!)**: Tombol emas amber yang bersinar lembut. Mengalihkan ke timer momentum 15 menit atau stopwatch mengalir.
+### B. The Decision Modal (Layar Keputusan Setelah Fokus)
+Setelah timer berakhir dan audio chime berbunyi, sajikan modal dengan **2 pilihan setara**:
+1. **Opsi berhenti** (`mula-btn-neutral`): permukaan netral dengan border tegas — terlihat aktif, bukan nonaktif. Memberikan validasi positif bahwa pengguna sudah melewati titik tersulit.
+2. **Opsi lanjut** (`mula-btn-primary`, amber): mengalihkan ke timer momentum (default 15 menit).
+
+Aturan:
+- Kedua tombol memakai lebar penuh, tinggi dan bobot tipografi sama. Perbedaan hanya warna, bukan status.
+- Copy menyesuaikan sesi dan durasi: sesi awal memakai "{N} menit pertama…"; setelah momentum memakai "{M} menit fokus…" dengan tombol "Tambah {M} menit lagi" / "Cukup di sini".
+- Modal ini `role="alertdialog"` dan tidak bisa ditutup dengan Escape/klik luar; pilihan dibuat sadar.
+
+### C. Jam di Header Dashboard
+Jam adalah informasi ambient, bukan aksi — jangan taruh di kluster tombol atau sebagai baris baru di atas header.
+- **Posisi**: sebaris dengan judul "Mula" (baseline), di kanan judul; tagline tetap di bawahnya.
+- **Ukuran & font**: `text-xs` (12px), `font-mono` (JetBrains Mono), `tabular-nums`.
+- **Warna**: `text-mula-text-muted` (lolos 4.5:1 di light & dark), bobot `medium`.
+- **Format**: `HH.MM` 24 jam mengikuti `id-ID` (mis. `08.42`), diperbarui tiap 15 detik dan saat tab kembali aktif.
+- **Aksesibilitas**: elemen `<time>` dengan `datetime` lokal dan `aria-label="Waktu sekarang 08.42"`.
+- Alasan: task app dipakai oleh orang dengan time-blindness; jam harus selalu terlihat tanpa menambah tinggi header atau menyaingi tombol aksi.
 
 ---
 
@@ -232,9 +254,13 @@ Setelah 2 menit berakhir dan audio chime berbunyi, sajikan modal dengan **2 pili
 
 Sebelum menyelesaikan tugas pembuatan komponen atau halaman, verifikasi hal-hal berikut:
 - [ ] Apakah warna latar menggunakan `--mula-bg-canvas` (`#FBFBF9`) bukan `#FFFFFF` murni di light mode?
-- [ ] Apakah tombol aksi primer menggunakan token warna Warm Amber (`#F59E0B`) atau Sage (`#2D6A4F`)?
+- [ ] Apakah tombol aksi utama memakai token Warm Amber (`#F59E0B`) atau Sage (`#2D6A4F`), dengan amber disimpan untuk momen "spark" (tambah tugas cepat, ajakan momentum), bukan setiap kartu?
 - [ ] Apakah ada teks yang memicu rasa bersalah (*guilt/shame*)? Jika ada, ganti segera dengan tone permisif.
 - [ ] Apakah timer countdown menggunakan font monospace (`JetBrains Mono` / monospace)?
+- [ ] Apakah durasi sesi awal dan momentum dibaca dari pengaturan (default 2 & 15 menit), bukan angka hard-coded di copy maupun logika?
 - [ ] Apakah sudut komponen menggunakan radius minimal `12px` (`rounded-xl`) atau `24px` (`rounded-2xl`)?
 - [ ] Apakah interaksi audio menggunakan fungsi `playZenChime()` berbasis Web Audio API tanpa dependensi file mp3 eksternal?
 - [ ] Apakah komponen responsif dan berfungsi dalam status *offline* PWA?
+- [ ] Apakah setiap input punya `<label for>` (atau `aria-label`) dan setiap target sentuh minimal 44px?
+- [ ] Apakah modal memakai `role="dialog"`/`alertdialog` + `aria-modal`, fokus masuk saat dibuka, Escape menutup (kecuali decision), dan scroll latar terkunci?
+- [ ] Apakah teks kecil memakai token `--mula-text-muted`/`--mula-text-secondary` yang lolos kontras 4.5:1?

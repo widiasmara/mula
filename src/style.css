@@ -3,6 +3,24 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Font lokal: tidak ada permintaan ke Google Fonts, tetap tampil saat offline. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Tailwind v4 theme bridge */
 @theme {
   --color-mula-canvas: var(--mula-bg-canvas);
@@ -19,6 +37,7 @@
   --color-mula-spark: var(--mula-spark-500);
   --color-mula-spark-soft: var(--mula-spark-50);
   --color-mula-spark-apricot: var(--mula-spark-apricot);
+  --color-mula-destructive: var(--mula-destructive);
   --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
   --radius-mula: var(--mula-radius-xl);
@@ -47,6 +66,9 @@ body {
   transition: background-color 0.3s var(--mula-ease), color 0.3s var(--mula-ease);
 }
 
+/* Cegah scroll latar saat modal terbuka. */
+body.mula-modal-open { overflow: hidden; }
+
 /* Focus visibility */
 :where(button, input, [tabindex]):focus-visible {
   outline: 2px solid var(--mula-sage-500);
@@ -56,15 +78,16 @@ body {
 /* Inputs */
 .mula-input {
   width: 100%;
+  min-height: 2.75rem;
   border-radius: var(--mula-radius-md);
-  border: 1px solid var(--mula-border);
+  border: 1px solid var(--mula-border-strong);
   background: var(--mula-bg-surface);
   color: var(--mula-text-primary);
   padding: 0.625rem 0.875rem;
   font-size: 0.9375rem;
   transition: border-color 0.15s var(--mula-ease), box-shadow 0.15s var(--mula-ease);
 }
-.mula-input::placeholder { color: var(--mula-text-muted); }
+.mula-input::placeholder { color: var(--mula-text-muted); opacity: 1; }
 .mula-input:focus {
   outline: none;
   border-color: var(--mula-sage-500);
@@ -77,6 +100,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   border-radius: var(--mula-radius-md);
   font-weight: 600;
   font-size: 0.875rem;
@@ -97,28 +121,44 @@ body {
 .mula-btn-sage:hover { background: var(--mula-sage-500); }
 .mula-btn-ghost {
   background: var(--mula-bg-surface);
-  border-color: var(--mula-border);
+  border-color: var(--mula-border-strong);
   color: var(--mula-text-primary);
 }
 .mula-btn-ghost:hover { border-color: var(--mula-border-strong); background: var(--mula-bg-surface-subtle); }
+/* Opsi netral yang tetap terlihat aktif (bukan seperti tombol nonaktif). */
+.mula-btn-neutral {
+  background: var(--mula-bg-surface-subtle);
+  border-color: var(--mula-border-strong);
+  color: var(--mula-text-primary);
+}
+.mula-btn-neutral:hover { background: var(--mula-bg-surface-subtle); border-color: var(--mula-text-muted); }
+.mula-btn-danger { background: var(--mula-destructive); color: #fff; }
+.mula-btn-danger:hover { filter: brightness(0.94); }
 
 .mula-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 2.25rem;
-  width: 2.25rem;
+  height: 2.75rem;
+  width: 2.75rem;
   border-radius: var(--mula-radius-md);
-  border: 1px solid var(--mula-border);
+  border: 1px solid var(--mula-border-strong);
   background: var(--mula-bg-surface);
   color: var(--mula-text-secondary);
-  transition: all 0.15s var(--mula-ease);
+  transition: color 0.15s var(--mula-ease), border-color 0.15s var(--mula-ease),
+    background-color 0.15s var(--mula-ease);
   cursor: pointer;
 }
 .mula-icon-btn:hover {
   color: var(--mula-text-primary);
   border-color: var(--mula-border-strong);
   background: var(--mula-bg-surface-subtle);
+}
+
+/* Ikon pasang di header hanya di layar lebar; di ponsel aksinya ada di Settings. */
+.mula-install-btn { display: none !important; }
+@media (min-width: 640px) {
+  .mula-install-btn { display: inline-flex !important; }
 }
 
 /* Cards */
@@ -130,23 +170,25 @@ body {
   transition: box-shadow 0.2s var(--mula-ease), transform 0.2s var(--mula-ease),
     border-color 0.2s var(--mula-ease);
 }
-.mula-card:hover {
-  box-shadow: var(--mula-shadow-card);
-  border-color: color-mix(in srgb, var(--mula-sage-500) 25%, var(--mula-border));
+@media (hover: hover) and (pointer: fine) {
+  .mula-card:hover {
+    box-shadow: var(--mula-shadow-card);
+    border-color: color-mix(in srgb, var(--mula-sage-500) 25%, var(--mula-border));
+  }
 }
 
 /* Checkbox */
 .mula-check {
   appearance: none;
-  height: 1.125rem;
-  width: 1.125rem;
+  height: 1.25rem;
+  width: 1.25rem;
   flex: none;
   border-radius: 0.375rem;
   border: 1.5px solid var(--mula-border-strong);
   background: var(--mula-bg-surface);
   cursor: pointer;
   position: relative;
-  transition: all 0.15s var(--mula-ease);
+  transition: background-color 0.15s var(--mula-ease), border-color 0.15s var(--mula-ease);
 }
 .mula-check:checked {
   background: var(--mula-sage-500);
@@ -155,25 +197,29 @@ body {
 .mula-check:checked::after {
   content: "";
   position: absolute;
-  left: 5px;
-  top: 1.5px;
+  left: 6px;
+  top: 2px;
   width: 5px;
   height: 9px;
   border: solid #fff;
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
+.mula-check:focus-visible {
+  outline: 2px solid var(--mula-sage-500);
+  outline-offset: 2px;
+}
 
 /* Modal */
 .mula-overlay {
   position: fixed;
   inset: 0;
-  background: color-mix(in srgb, #0f172a 40%, transparent);
-  backdrop-filter: blur(4px);
+  background: color-mix(in srgb, #0f172a 45%, transparent);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem;
+  padding: 1.25rem;
   z-index: 50;
 }
 .mula-modal {
@@ -184,9 +230,12 @@ body {
   width: 100%;
   max-width: 26rem;
   max-height: 85vh;
+  max-height: 85dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 1.5rem;
 }
+.mula-modal:focus { outline: none; }
 
 /* Ambient glow for Zen screen */
 .mula-zen-glow {
@@ -195,6 +244,17 @@ body {
     radial-gradient(50% 40% at 50% 85%, color-mix(in srgb, var(--mula-spark-500) 10%, transparent), transparent 70%);
 }
 
+/* Skeleton */
+.mula-skeleton {
+  background: var(--mula-bg-surface-subtle);
+  border-radius: var(--mula-radius-sm);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  body { transition: none; }
+  .mula-card, .mula-btn, .mula-icon-btn, .mula-input, .mula-check {
+    transition-duration: 0.01ms;
+  }
+  .mula-btn:active { transform: none; }
+  .mula-skeleton { animation: none !important; }
 }

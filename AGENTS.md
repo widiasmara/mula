@@ -30,6 +30,9 @@ Aturan: **spesifikasi & desain adalah sumber kebenaran.** Jika implementasi dan 
   - Edit + pecah langkah digabung dalam satu modal.
   - Aksi memakai ikon (edit/hapus/tema/settings), bukan teks merah.
   - Timer memilih **subtask pertama yang belum selesai**; langkah lain tampil sebagai info sekunder.
+  - Durasi timer dapat diatur di Settings (default 2 menit untuk sesi awal, 15 menit untuk momentum); angka durasi tidak boleh hard-coded di copy atau logika.
+  - Jam saat ini tampil kecil (12px mono, muted) di samping judul dashboard, bukan sebagai baris baru.
+  - Import kalender (iCal/proxy) dihapus; jangan dihidupkan kembali tanpa instruksi eksplisit.
   - Tema gelap diterapkan sebelum paint (inline script di `<head>`) untuk mencegah kilatan putih.
   - Service worker nonaktif di `npm run dev` (pakai `npm run dev:pwa` untuk uji install).
 

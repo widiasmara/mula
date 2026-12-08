@@ -12,14 +12,17 @@
     },
     "border": {
       "light": "#E2E8F0",
-      "dark": "#334155"
+      "strongLight": "#CBD5E1",
+      "dark": "#334155",
+      "strongDark": "#475569"
     },
     "text": {
       "primaryLight": "#0F172A",
       "secondaryLight": "#475569",
-      "mutedLight": "#94A3B8",
+      "mutedLight": "#5F7085",
       "primaryDark": "#F8FAFC",
-      "secondaryDark": "#94A3B8"
+      "secondaryDark": "#CBD5E1",
+      "mutedDark": "#94A3B8"
     },
     "sage": {
       "500": "#3B7A57",
@@ -40,7 +43,11 @@
   },
   "font": {
     "sans": "'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif",
-    "mono": "'JetBrains Mono', 'Fira Code', monospace"
+    "mono": "'JetBrains Mono', 'Fira Code', monospace",
+    "files": {
+      "sansLatin": "public/fonts/plus-jakarta-sans-latin.woff2",
+      "monoLatin": "public/fonts/jetbrains-mono-latin.woff2"
+    }
   },
   "radius": {
     "card": "1.5rem",
@@ -49,5 +56,11 @@
   },
   "shadow": {
     "card": "0 10px 25px -5px rgba(45, 106, 79, 0.08)"
+  },
+  "size": {
+    "touchTarget": "2.75rem",
+    "h1": "1.5rem",
+    "h2": "1.25rem",
+    "body": "1rem"
   }
 }

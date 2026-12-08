@@ -12,6 +12,8 @@
         var dark = localStorage.getItem('mula-theme') === 'dark';
         if (dark) document.documentElement.classList.add('dark');
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (dark && meta) meta.setAttribute('content', '#0F172A');
       } catch (e) {}
     })();
   </script>
@@ -19,74 +21,101 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Mula">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body class="min-h-screen">
   <div id="app" x-data="appShell()" x-init="init()" x-cloak>
 
+    <p class="sr-only" aria-live="polite" x-text="announcement"></p>
+
     <!-- ============ DASHBOARD ============ -->
-    <main x-show="view === 'dashboard'" class="max-w-2xl mx-auto px-5 pb-24 pt-8">
+    <main x-show="view === 'dashboard'" data-screen class="max-w-2xl mx-auto px-5 pb-24 pt-8">
 
       <header class="flex items-center justify-between mb-8">
         <div class="flex items-center gap-3">
-          <img src="/assets/brand/logo-mark.svg" alt="Mula" class="h-9 w-9" />
+          <img src="/assets/brand/logo-mark.svg" alt="" class="h-9 w-9" />
           <div>
-            <h1 class="text-xl font-extrabold tracking-tight leading-none">Mula</h1>
-            <p class="text-xs text-mula-text-muted mt-1">Cukup dua menit. Mulai saja.</p>
+            <div class="flex items-baseline gap-2">
+              <h1 class="text-2xl font-extrabold tracking-tight leading-none">Mula</h1>
+              <time x-text="clockLabel" :datetime="clockISO" :aria-label="'Waktu sekarang ' + clockLabel" class="font-mono text-xs font-medium tabular-nums text-mula-text-muted"></time>
+            </div>
+            <p class="text-xs text-mula-text-muted mt-1 text-balance">Cukup dua menit. Mulai saja.</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button @click="toggleTheme()" title="Ganti tema" aria-label="Ganti tema" class="mula-icon-btn">
-            <svg x-show="theme !== 'dark'" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-            <svg x-show="theme === 'dark'" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <button @click="toggleTheme()" title="Ganti tema" :aria-label="theme === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap'" class="mula-icon-btn">
+            <svg aria-hidden="true" focusable="false" x-show="theme !== 'dark'" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg aria-hidden="true" focusable="false" x-show="theme === 'dark'" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
           </button>
           <button @click="openSettings()" title="Pengaturan" aria-label="Pengaturan" class="mula-icon-btn">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
-          <button x-show="deferredInstall" @click="installApp()" class="mula-btn mula-btn-sage py-2! px-3! text-xs">Pasang</button>
+          <button x-show="deferredInstall" @click="installApp()" title="Pasang aplikasi" aria-label="Pasang aplikasi" class="mula-icon-btn mula-install-btn text-mula-sage-dark dark:text-mula-sage">
+            <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          </button>
         </div>
       </header>
 
       <!-- Quick add -->
-      <section class="mula-card p-4 mb-6">
+      <section class="mula-card p-4 mb-6" aria-labelledby="quick-add-heading">
+        <h2 id="quick-add-heading" class="sr-only">Tambah tugas</h2>
         <form @submit.prevent="addTask()">
           <div class="flex items-center gap-2">
-            <input x-model="newTitle" type="text" placeholder="Tulis satu hal kecil..." class="mula-input border-transparent! bg-transparent! px-1! flex-1 shadow-none!" />
-            <button type="submit" title="Tambah tugas" aria-label="Tambah tugas" class="mula-icon-btn h-9! w-9! bg-mula-spark! border-transparent! text-white! hover:bg-mula-spark-apricot!">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <label for="new-title" class="sr-only">Judul tugas baru</label>
+            <input id="new-title" x-model="newTitle" type="text" autocomplete="off" placeholder="Tulis satu hal kecil..." class="mula-input border-transparent! bg-transparent! px-1! flex-1 shadow-none!" />
+            <button type="submit" title="Tambah tugas" aria-label="Tambah tugas" class="mula-icon-btn bg-mula-spark! border-transparent! text-white! hover:bg-mula-spark-apricot!">
+              <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
             </button>
           </div>
           <div class="flex items-center justify-between mt-2">
-            <button type="button" @click="showOptional = !showOptional" class="inline-flex items-center gap-1 text-xs font-medium text-mula-text-secondary hover:text-mula-text transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 transition-transform" :class="showOptional ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <button type="button" @click="showOptional = !showOptional" :aria-expanded="showOptional ? 'true' : 'false'" aria-controls="optional-fields" class="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-mula-text-secondary hover:text-mula-text transition-colors">
+              <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 transition-transform" :class="showOptional ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
               <span x-text="showOptional ? 'Sembunyikan opsi' : 'Opsi lainnya'"></span>
             </button>
           </div>
-          <div x-show="showOptional" x-transition.opacity.duration.150ms class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
-            <input x-model="newTags" type="text" placeholder="Tag — misal. skripsi, kerjaan" class="mula-input text-sm" />
-            <input x-model="newTargetDate" type="datetime-local" class="mula-input text-sm" />
+          <div id="optional-fields" x-show="showOptional" x-transition.opacity.duration.150ms class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
+            <div>
+              <label for="new-tags" class="sr-only">Tag tugas</label>
+              <input id="new-tags" x-model="newTags" type="text" placeholder="Tag — misal. skripsi, kerjaan" class="mula-input text-sm" />
+            </div>
+            <div>
+              <label for="new-target" class="sr-only">Target waktu</label>
+              <input id="new-target" x-model="newTargetDate" type="datetime-local" class="mula-input text-sm" />
+            </div>
           </div>
         </form>
       </section>
 
       <!-- Filters -->
-      <div class="flex items-center gap-2 mb-6 overflow-x-auto pb-1">
-        <button @click="filterTag=''" class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors"
+      <div class="flex items-center gap-2 mb-6 overflow-x-auto pb-1" role="group" aria-label="Filter tugas">
+        <button @click="filterTag=''" :aria-pressed="filterTag === '' ? 'true' : 'false'" class="inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 py-2 text-xs font-semibold border transition-colors"
           :class="filterTag==='' ? 'bg-mula-sage-dark border-mula-sage-dark text-white' : 'bg-mula-surface border-mula-border text-mula-text-secondary hover:border-mula-border-strong'">Semua</button>
         <template x-for="tag in allTags" :key="tag">
-          <button @click="filterTag=tag" class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-colors"
+          <button @click="filterTag=tag" :aria-pressed="filterTag === tag ? 'true' : 'false'" class="inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 py-2 text-xs font-semibold border transition-colors"
             :class="filterTag===tag ? 'bg-mula-sage-dark border-mula-sage-dark text-white' : 'bg-mula-surface border-mula-border text-mula-text-secondary hover:border-mula-border-strong'"
             x-text="tag"></button>
         </template>
-        <span class="ml-auto hidden shrink-0 text-xs text-mula-text-muted sm:inline" x-show="continuedCount > 0">
+        <span class="ml-auto shrink-0 text-xs text-mula-text-muted" x-show="continuedCount > 0">
           <span x-text="continuedCount"></span>× momentum
         </span>
       </div>
 
+      <!-- Loading -->
+      <div x-show="!loaded" class="space-y-3" aria-hidden="true">
+        <div class="mula-card p-4">
+          <div class="mula-skeleton h-5 w-2/3 animate-pulse motion-reduce:animate-none"></div>
+          <div class="mula-skeleton mt-3 h-4 w-24 animate-pulse motion-reduce:animate-none"></div>
+          <div class="mula-skeleton mt-4 h-11 w-full animate-pulse motion-reduce:animate-none"></div>
+        </div>
+        <div class="mula-card p-4">
+          <div class="mula-skeleton h-5 w-1/2 animate-pulse motion-reduce:animate-none"></div>
+          <div class="mula-skeleton mt-4 h-11 w-full animate-pulse motion-reduce:animate-none"></div>
+        </div>
+      </div>
+
       <!-- Task list -->
-      <ul class="space-y-3">
+      <ul class="space-y-3" aria-label="Daftar tugas">
         <template x-for="task in filteredTasks" :key="task.id">
           <li class="mula-card p-4 group">
             <div class="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:gap-3">
@@ -95,31 +124,41 @@
 
                 <div class="flex items-center gap-1.5 flex-wrap mt-1.5" x-show="(task.tags && task.tags.length) || task.targetDate">
                   <template x-for="tag in task.tags" :key="tag">
-                    <span class="text-[11px] font-medium rounded-full px-2 py-0.5 bg-mula-sage-soft text-mula-sage" x-text="tag"></span>
+                    <span class="text-xs font-medium rounded-full px-2 py-0.5 bg-mula-sage-soft text-mula-sage-dark dark:text-mula-sage" x-text="tag"></span>
                   </template>
-                  <span x-show="task.targetDate" class="text-[11px] text-mula-text-secondary" x-text="task.targetDate ? new Date(task.targetDate).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''"></span>
+                  <span x-show="task.targetDate" class="text-xs text-mula-text-secondary" x-text="task.targetDate ? new Date(task.targetDate).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''"></span>
                 </div>
               </div>
 
               <div class="flex items-center gap-1.5 sm:ml-auto">
-                <button @click="startTwoMinutes(task)" class="mula-btn mula-btn-primary flex-1 justify-center py-1.5! px-3! text-xs! sm:flex-none">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.29-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
-                  Mulai 2 Menit
+                <button @click="startFocus(task)" class="mula-btn mula-btn-sage flex-1 justify-center px-3! text-sm! sm:flex-none">
+                  <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.29-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14z"/></svg>
+                  <span x-text="'Mulai ' + focusMinutes + ' Menit'"></span>
                 </button>
-                <button @click="openEdit(task)" title="Edit tugas" aria-label="Edit tugas" class="mula-icon-btn h-8! w-8!">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+                <button @click="openEdit(task)" title="Edit tugas" aria-label="Edit tugas" class="mula-icon-btn">
+                  <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
                 </button>
-                <button @click="deleteTask(task.id)" title="Hapus tugas" aria-label="Hapus tugas" class="mula-icon-btn h-8! w-8!">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                <button @click="askDelete(task.id)" title="Hapus tugas" aria-label="Hapus tugas" class="mula-icon-btn">
+                  <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                 </button>
               </div>
             </div>
 
-            <ul x-show="task.subtasks && task.subtasks.length" class="mt-3 space-y-1.5 border-t border-mula-border pt-3">
+            <div x-show="pendingDeleteId === task.id" class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-mula-destructive/30 bg-mula-destructive/5 px-3 py-2">
+              <p class="text-xs font-medium text-mula-text">Hapus tugas ini?</p>
+              <div class="flex items-center gap-2">
+                <button @click="cancelDelete()" class="mula-btn mula-btn-ghost px-3! text-xs!">Batal</button>
+                <button @click="confirmDelete(task)" class="mula-btn mula-btn-danger px-3! text-xs!">Hapus</button>
+              </div>
+            </div>
+
+            <ul x-show="task.subtasks && task.subtasks.length" class="mt-3 space-y-0.5 border-t border-mula-border pt-2">
               <template x-for="st in task.subtasks" :key="st.id">
-                <li class="flex items-center gap-2.5">
-                  <input type="checkbox" class="mula-check" :checked="st.completed" @change="toggleSubtask(task.id, st.id)" />
-                  <span class="text-sm text-mula-text-secondary" :class="st.completed ? 'line-through opacity-50' : ''" x-text="st.title"></span>
+                <li>
+                  <label class="flex min-h-11 cursor-pointer items-center gap-2.5">
+                    <input type="checkbox" class="mula-check" :checked="st.completed" @change="toggleSubtask(task.id, st.id)" />
+                    <span class="text-sm" :class="st.completed ? 'line-through text-mula-text-muted' : 'text-mula-text-secondary'" x-text="st.title"></span>
+                  </label>
                 </li>
               </template>
             </ul>
@@ -127,88 +166,102 @@
         </template>
       </ul>
 
-      <!-- Empty state -->
-      <div x-show="!filteredTasks.length" class="text-center py-16">
+      <!-- Empty state: belum ada tugas sama sekali -->
+      <div x-show="loaded && !tasks.length" class="text-center py-14">
         <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-mula-surface-subtle">
           <img src="/assets/brand/logo-mark.svg" alt="" class="h-9 w-9 opacity-80" />
         </div>
         <p class="font-semibold text-mula-text">Pikiranmu sedang penuh?</p>
         <p class="text-sm text-mula-text-muted mt-1">Tulis satu hal kecil yang ingin kamu mulai di atas.</p>
       </div>
+
+      <!-- Empty state: filter tidak menemukan tugas -->
+      <div x-show="loaded && tasks.length > 0 && !filteredTasks.length" class="text-center py-14">
+        <p class="font-semibold text-mula-text">Tidak ada tugas dengan tag ini.</p>
+        <p class="text-sm text-mula-text-muted mt-1">Tugasmu tetap ada — filter ini saja yang kosong.</p>
+        <button @click="filterTag=''" class="mula-btn mula-btn-ghost mt-5">Lihat semua tugas</button>
+      </div>
     </main>
 
     <!-- ============ ZEN FOCUS ============ -->
-    <section x-show="view === 'zen'" class="mula-zen-glow min-h-screen flex flex-col items-center justify-center text-center px-6">
-      <span class="inline-flex items-center gap-2 rounded-full border border-mula-border bg-mula-surface px-4 py-1.5 text-xs font-semibold text-mula-sage shadow-mula-soft mb-10 max-w-md">
+    <section x-show="view === 'zen'" data-screen aria-label="Fokus dua menit" class="mula-zen-glow min-h-dvh flex flex-col items-center justify-center text-center px-6 py-12">
+      <span class="inline-flex max-w-md items-center gap-2 rounded-full border border-mula-border bg-mula-surface px-4 py-2 text-xs font-semibold text-mula-sage shadow-mula-soft mb-8">
         <span class="h-1.5 w-1.5 rounded-full bg-mula-spark"></span>
         <span x-text="currentStep"></span>
       </span>
 
-      <div x-show="zenOtherSubtasks.length" class="mb-8 w-full max-w-xs">
-        <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-mula-text-muted mb-2">Langkah berikutnya</p>
+      <div role="timer" aria-live="off" class="font-mono text-7xl sm:text-8xl font-bold tracking-tight text-mula-sage-dark dark:text-mula-sage tabular-nums" x-text="formattedTime"></div>
+
+      <p class="text-sm text-mula-text-secondary max-w-xs mt-8 leading-relaxed">
+        Hanya fokus pada satu aksi ini. Kamu berhak berhenti sepenuhnya saat bel berbunyi.
+      </p>
+
+      <div x-show="zenOtherSubtasks.length" class="mt-10 w-full max-w-xs">
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-mula-text-muted mb-2">Langkah berikutnya</p>
         <ul class="space-y-1.5 text-left max-h-32 overflow-y-auto pr-1">
-          <template x-for="(st, i) in zenOtherSubtasks" :key="st.id">
+          <template x-for="st in zenOtherSubtasks" :key="st.id">
             <li class="flex items-start gap-2.5 rounded-lg px-2.5 py-1.5">
               <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-mula-surface-subtle text-[10px] font-semibold text-mula-text-muted" x-text="st.stepNo"></span>
               <span class="text-xs leading-relaxed text-mula-text-secondary" x-text="st.title"></span>
             </li>
           </template>
         </ul>
-        <p class="text-[11px] text-mula-text-muted mt-2">Hanya informasi. Selesaikan langkah di atas dulu.</p>
+        <p class="text-xs text-mula-text-muted mt-2">Hanya informasi. Selesaikan langkah di atas dulu.</p>
       </div>
 
-      <div class="font-mono text-7xl sm:text-8xl font-bold tracking-tight text-mula-sage-dark dark:text-mula-sage tabular-nums" x-text="formattedTime"></div>
-
-      <p class="text-sm text-mula-text-secondary max-w-xs mt-8 leading-relaxed">
-        Hanya fokus pada satu aksi ini. Kamu berhak berhenti sepenuhnya saat bel berbunyi.
-      </p>
-
-      <button @click="permissiveExit()" class="mt-10 text-xs font-medium text-mula-text-muted hover:text-mula-text-secondary underline underline-offset-4 transition-colors">
+      <button @click="permissiveExit()" class="mt-8 inline-flex min-h-11 items-center text-xs font-medium text-mula-text-muted hover:text-mula-text-secondary underline underline-offset-4 transition-colors">
         Hentikan timer (bebas rasa bersalah)
       </button>
     </section>
 
+    <!-- Undo bar -->
+    <div x-show="lastDeleted" x-transition.opacity.duration.150ms class="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border border-mula-border bg-mula-surface px-4 py-3 shadow-mula-card">
+      <p class="text-sm text-mula-text">Tugas dihapus.</p>
+      <button @click="undoDelete()" class="mula-btn mula-btn-ghost px-3! text-xs!">Urungkan</button>
+    </div>
+
     <!-- ============ EDIT MODAL ============ -->
-    <div x-show="modal === 'edit'" x-transition.opacity.duration.150ms class="mula-overlay">
-      <div class="mula-modal" @click.outside="modal=null">
+    <div x-show="modal === 'edit'" data-modal="edit" x-transition.opacity.duration.150ms class="mula-overlay">
+      <div class="mula-modal" role="dialog" aria-modal="true" aria-labelledby="edit-title" aria-describedby="edit-desc" tabindex="-1" @click.outside="closeModal()">
         <div class="flex items-start justify-between mb-4">
           <div>
-            <h2 class="text-lg font-bold tracking-tight">Edit tugas</h2>
-            <p class="text-xs text-mula-text-muted mt-0.5">Perbarui detail dan langkah kecilnya.</p>
+            <h2 id="edit-title" class="text-xl font-bold tracking-tight">Edit tugas</h2>
+            <p id="edit-desc" class="text-xs text-mula-text-muted mt-0.5">Perbarui detail dan langkah kecilnya.</p>
           </div>
-          <button @click="modal=null" class="mula-icon-btn h-8! w-8!" aria-label="Tutup">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <button @click="closeModal()" class="mula-icon-btn" aria-label="Tutup">
+            <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
 
         <div class="space-y-3">
           <div>
-            <label class="block text-xs font-semibold text-mula-text-secondary mb-1.5">Judul</label>
-            <input x-model="editTitle" type="text" class="mula-input" />
+            <label for="edit-task-title" class="block text-xs font-semibold text-mula-text-secondary mb-1.5">Judul</label>
+            <input id="edit-task-title" x-model="editTitle" type="text" class="mula-input" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-mula-text-secondary mb-1.5">Tag</label>
-              <input x-model="editTags" type="text" placeholder="skripsi, kerjaan" class="mula-input" />
+              <label for="edit-task-tags" class="block text-xs font-semibold text-mula-text-secondary mb-1.5">Tag</label>
+              <input id="edit-task-tags" x-model="editTags" type="text" placeholder="skripsi, kerjaan" class="mula-input" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-mula-text-secondary mb-1.5">Target waktu</label>
-              <input x-model="editTargetDate" type="datetime-local" class="mula-input" />
+              <label for="edit-task-target" class="block text-xs font-semibold text-mula-text-secondary mb-1.5">Target waktu</label>
+              <input id="edit-task-target" x-model="editTargetDate" type="datetime-local" class="mula-input" />
             </div>
           </div>
 
           <div class="pt-1">
-            <div class="flex items-center justify-between mb-1.5">
-              <label class="text-xs font-semibold text-mula-text-secondary">Langkah kecil</label>
-              <button type="button" @click="addEditSubtask()" class="text-xs font-semibold text-mula-sage-dark hover:underline underline-offset-2">+ Tambah</button>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-xs font-semibold text-mula-text-secondary">Langkah kecil</span>
+              <button type="button" @click="addEditSubtask()" class="inline-flex min-h-11 items-center text-xs font-semibold text-mula-sage-dark hover:underline underline-offset-2">+ Tambah</button>
             </div>
             <div class="space-y-2">
               <template x-for="(st, i) in editSubtasks" :key="i">
                 <div class="flex items-center gap-2">
-                  <span class="text-[11px] font-mono text-mula-text-muted w-4 text-center" x-text="i + 1"></span>
-                  <input x-model="editSubtasks[i].title" type="text" placeholder="Aksi fisik 30 detik..." class="mula-input py-2! text-sm" />
-                  <button type="button" @click="removeEditSubtask(i)" class="mula-icon-btn h-8! w-8!" aria-label="Hapus langkah">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  <span aria-hidden="true" class="text-xs font-mono text-mula-text-muted w-4 text-center" x-text="i + 1"></span>
+                  <label :for="'edit-step-' + i" class="sr-only" x-text="'Langkah ' + (i + 1)"></label>
+                  <input :id="'edit-step-' + i" x-model="editSubtasks[i].title" type="text" placeholder="Aksi fisik 30 detik..." class="mula-input py-2! text-sm" />
+                  <button type="button" @click="removeEditSubtask(i)" class="mula-icon-btn" :aria-label="'Hapus langkah ' + (i + 1)">
+                    <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
                   </button>
                 </div>
               </template>
@@ -217,81 +270,101 @@
           </div>
         </div>
 
-        <div class="flex gap-2 mt-6">
-          <button @click="modal=null" class="mula-btn mula-btn-ghost flex-1">Batal</button>
+        <div class="sticky bottom-0 -mx-6 -mb-6 mt-6 flex gap-2 border-t border-mula-border bg-mula-surface px-6 pb-6 pt-3">
+          <button @click="closeModal()" class="mula-btn mula-btn-ghost flex-1">Batal</button>
           <button @click="saveEdit()" class="mula-btn mula-btn-sage flex-1">Simpan</button>
         </div>
       </div>
     </div>
 
     <!-- ============ DECISION MODAL ============ -->
-    <div x-show="modal === 'decision'" x-transition.opacity.duration.150ms class="mula-overlay">
-      <div class="mula-modal text-center">
+    <div x-show="modal === 'decision'" data-modal="decision" x-transition.opacity.duration.150ms class="mula-overlay">
+      <div class="mula-modal text-center" role="alertdialog" aria-modal="true" aria-labelledby="decision-title" aria-describedby="decision-desc" tabindex="-1">
         <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-mula-spark-soft">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-mula-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3v4M11 17v4M3 11h4M17 11h4"/><circle cx="11" cy="11" r="4"/></svg>
+          <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-mula-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3v4M11 17v4M3 11h4M17 11h4"/><circle cx="11" cy="11" r="4"/></svg>
         </div>
-        <h2 class="text-lg font-bold tracking-tight">Dua menit pertama berhasil kamu lewati.</h2>
-        <p class="text-sm text-mula-text-secondary mt-1.5">Titik tersulit adalah memulai — dan kamu sudah melewatinya.</p>
+        <h2 id="decision-title" class="text-xl font-bold tracking-tight" x-text="decisionTitle"></h2>
+        <p id="decision-desc" class="text-sm text-mula-text-secondary mt-1.5" x-text="decisionBody"></p>
         <div class="space-y-2 mt-6">
-          <button @click="continueMomentum()" class="mula-btn mula-btn-primary w-full">Sedang semangat, lanjut!</button>
-          <button @click="stopNow()" class="mula-btn mula-btn-ghost w-full">Saya berhenti sekarang</button>
+          <button @click="continueMomentum()" class="mula-btn mula-btn-primary w-full" x-text="decisionPrimary"></button>
+          <button @click="stopNow()" class="mula-btn mula-btn-neutral w-full" x-text="decisionSecondary"></button>
         </div>
-        <p class="text-[11px] text-mula-text-muted mt-3">Dua pilihan ini setara. Tidak ada yang salah.</p>
+        <p class="text-xs text-mula-text-muted mt-3">Dua pilihan ini setara. Tidak ada yang salah.</p>
       </div>
     </div>
 
     <!-- ============ SETTINGS MODAL ============ -->
-    <div x-show="modal === 'settings'" x-transition.opacity.duration.150ms class="mula-overlay">
-      <div class="mula-modal" @click.outside="modal=null">
+    <div x-show="modal === 'settings'" data-modal="settings" x-transition.opacity.duration.150ms class="mula-overlay">
+      <div class="mula-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" aria-describedby="settings-desc" tabindex="-1" @click.outside="closeModal()">
         <div class="flex items-start justify-between mb-4">
           <div>
-            <h2 class="text-lg font-bold tracking-tight">Pengaturan</h2>
-            <p class="text-xs text-mula-text-muted mt-0.5">Semua data tetap di perangkatmu.</p>
+            <h2 id="settings-title" class="text-xl font-bold tracking-tight">Pengaturan</h2>
+            <p id="settings-desc" class="text-xs text-mula-text-muted mt-0.5">Semua data tetap di perangkatmu.</p>
           </div>
-          <button @click="modal=null" class="mula-icon-btn h-8! w-8!" aria-label="Tutup">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <button @click="closeModal()" class="mula-icon-btn" aria-label="Tutup">
+            <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
 
-        <div class="rounded-xl border border-mula-border bg-mula-surface-subtle p-3 mb-4">
+        <section class="rounded-xl border border-mula-border bg-mula-surface-subtle p-3 mb-5" aria-labelledby="install-heading">
           <div class="flex items-center justify-between gap-3">
             <div>
-              <p class="text-sm font-semibold">Pasang aplikasi</p>
-              <p class="text-[11px] text-mula-text-muted">Akses cepat dan tetap bisa dipakai offline.</p>
+              <h3 id="install-heading" class="text-sm font-semibold">Pasang aplikasi</h3>
+              <p class="text-xs text-mula-text-muted">Akses cepat dan tetap bisa dipakai offline.</p>
             </div>
-            <button @click="installApp()" class="mula-btn mula-btn-sage py-1.5! px-3! text-xs! shrink-0">Pasang</button>
+            <button @click="installApp()" class="mula-btn mula-btn-sage px-3! text-xs! shrink-0">Pasang</button>
           </div>
-          <p x-show="installHint" x-text="installHint" class="text-[11px] text-mula-text-muted mt-2 leading-relaxed"></p>
-        </div>
+          <p x-show="installHint" x-text="installHint" class="text-xs text-mula-text-muted mt-2 leading-relaxed"></p>
+        </section>
 
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-mula-text-secondary mb-1.5">iCal URL</label>
-            <input x-model="icalUrl" type="url" placeholder="https://calendar.google.com/..." class="mula-input text-sm" />
+        <section class="space-y-3" aria-labelledby="timer-heading">
+          <h3 id="timer-heading" class="text-xs font-semibold uppercase tracking-[0.12em] text-mula-text-muted">Timer</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="focus-minutes" class="block text-xs font-semibold text-mula-text-secondary mb-1.5">Sesi awal (menit)</label>
+              <input id="focus-minutes" x-model.number="formFocusMinutes" type="number" inputmode="numeric" min="1" max="60" step="1" class="mula-input text-sm" />
+            </div>
+            <div>
+              <label for="momentum-minutes" class="block text-xs font-semibold text-mula-text-secondary mb-1.5">Momentum (menit)</label>
+              <input id="momentum-minutes" x-model.number="formMomentumMinutes" type="number" inputmode="numeric" min="1" max="120" step="1" class="mula-input text-sm" />
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-mula-text-secondary mb-1.5">Proxy URL <span class="font-normal text-mula-text-muted">(opsional, untuk CORS)</span></label>
-            <input x-model="proxyUrl" type="url" placeholder="https://corsproxy.io/?" class="mula-input text-sm" />
-          </div>
-        </div>
+          <p class="text-xs text-mula-text-muted leading-relaxed">Dua menit sudah cukup untuk mulai. Sesuaikan bila ritme fokusmu berbeda.</p>
+        </section>
 
-        <div class="grid grid-cols-2 gap-2 mt-4">
-          <button @click="fetchCalendar()" :disabled="loading" class="mula-btn mula-btn-ghost text-xs">
-            <span x-show="!loading">Ambil kalender</span><span x-show="loading">Memuat...</span>
-          </button>
+        <section class="mt-5 border-t border-mula-border pt-4" aria-labelledby="notif-heading">
+          <h3 id="notif-heading" class="text-xs font-semibold uppercase tracking-[0.12em] text-mula-text-muted mb-2">Notifikasi</h3>
           <button @click="requestNotif()" class="mula-btn mula-btn-ghost text-xs">Izin notifikasi</button>
-        </div>
+          <p x-show="notifHint" x-text="notifHint" role="status" aria-live="polite" class="mt-2 text-xs text-mula-text-muted leading-relaxed"></p>
+        </section>
 
-        <div class="mt-4 flex items-center justify-between gap-3 rounded-xl border border-mula-border px-3 py-2.5">
+        <section class="mt-5 border-t border-mula-border pt-4" aria-labelledby="data-heading">
+          <h3 id="data-heading" class="text-xs font-semibold uppercase tracking-[0.12em] text-mula-text-muted mb-2">Data & cadangan</h3>
+          <div class="flex flex-wrap gap-2">
+            <button @click="exportData()" class="mula-btn mula-btn-ghost text-xs">Ekspor data</button>
+            <button type="button" @click="$refs.importInput.click()" class="mula-btn mula-btn-ghost text-xs">Impor data</button>
+            <input x-ref="importInput" id="import-file" type="file" accept="application/json,.json" tabindex="-1" aria-hidden="true" class="sr-only" @change="importData($event)" />
+          </div>
+          <div x-show="pendingImport" class="mt-2 rounded-lg border border-mula-border bg-mula-surface-subtle p-3">
+            <p class="text-xs text-mula-text" x-text="importMsg"></p>
+            <div class="mt-2 flex gap-2">
+              <button @click="cancelImport()" class="mula-btn mula-btn-ghost px-3! text-xs!">Batal</button>
+              <button @click="confirmImport()" class="mula-btn mula-btn-sage px-3! text-xs!">Impor sekarang</button>
+            </div>
+          </div>
+          <p x-show="importError" x-text="importError" role="status" class="mt-2 text-xs text-mula-destructive"></p>
+        </section>
+
+        <div class="mt-5 flex items-center justify-between gap-3 rounded-xl border border-mula-border px-3 py-2.5">
           <div>
             <p class="text-xs font-semibold">Versi <span x-text="appVersion"></span></p>
-            <p class="text-[11px] text-mula-text-muted" x-text="buildLabel"></p>
+            <p class="text-xs text-mula-text-muted" x-text="buildLabel"></p>
           </div>
-          <button @click="forceRefresh()" class="mula-btn mula-btn-ghost py-1.5! px-3! text-xs! shrink-0">Muat ulang</button>
+          <button @click="forceRefresh()" class="mula-btn mula-btn-ghost px-3! text-xs! shrink-0">Muat ulang</button>
         </div>
 
-        <div class="flex gap-2 mt-4">
-          <button @click="modal=null" class="mula-btn mula-btn-ghost flex-1">Batal</button>
+        <div class="sticky bottom-0 -mx-6 -mb-6 mt-4 flex gap-2 border-t border-mula-border bg-mula-surface px-6 pb-6 pt-3">
+          <button @click="closeModal()" class="mula-btn mula-btn-ghost flex-1">Batal</button>
           <button @click="saveSettings()" class="mula-btn mula-btn-sage flex-1">Simpan</button>
         </div>
       </div>
