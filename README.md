@@ -60,7 +60,7 @@ Baca **`AGENTS.md`** (instruksi kerja: acuan spesifikasi & desain, batasan imple
 
 ## PWA / Install
 - Service worker hanya aktif saat build production (`npm run build` + `npm run preview`) dan di dev lewat `npm run dev:pwa` (`PWA_DEV=true`). `npm run dev` biasa tidak mendaftarkan service worker, agar cache dev tidak menyajikan versi lama.
-- Ikon "Pasang aplikasi" muncul di header pada layar ≥640px saat browser menawarkan prompt; di ponsel gunakan Settings → "Pasang aplikasi", atau ikon instal di address bar Chrome / menu ⋮ → Install Mula (iOS: Bagikan → Tambah ke Layar Utama).
+- Ikon "Pasang aplikasi" muncul di header pada layar ≥640px saat browser menawarkan prompt. Di ponsel, buka Settings → "Pasang aplikasi": Android/Chrome memakai prompt instal, sedangkan di iPhone/iPad tombol berubah menjadi "Cara pasang" dengan panduan **Safari → Bagikan → Tambah ke Layar Utama** (browser iOS lain harus membuka Safari).
 
 ## Cache & update
 - Update otomatis: service worker baru mengambil alih, lalu halaman reload sekali (lihat `controllerchange` di `src/main.js`).

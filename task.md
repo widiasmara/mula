@@ -58,6 +58,12 @@ Checklist pengerjaan & status. Spesifikasi lengkap ada di `docs/spec.md` (dokume
 - [x] Dokumentasi deploy di `README.md`, `docs/spec.md` §8, dan `AGENTS.md` §2.
 - [x] Verifikasi production: halaman 200, manifest `/mula/`, SW scope `/mula/`, font/logo termuat, offline reload bekerja (run Actions sukses).
 
+## Fase 9: Perbaikan Safari iOS
+- [x] Handler `done` menampilkan decision modal lebih dulu; akses `Notification` di-guard `typeof`.
+- [x] AudioContext di-unlock saat tombol mulai/lanjut (gesture) agar chime tetap berbunyi di iOS.
+- [x] Petunjuk pasang sesuai platform: iOS/Safari → Bagikan → Tambah ke Layar Utama; deteksi standalone.
+- [x] Tunas kecil di footer dashboard saat ada tugas (bukan kartu/widget).
+
 ## Verifikasi
 
 ### Automated Tests
@@ -71,6 +77,8 @@ Checklist pengerjaan & status. Spesifikasi lengkap ada di `docs/spec.md` (dokume
 - [ ] Verifikasi PWA: prompt "Install App" muncul; app bisa dibuka offline. (perlu manual di browser)
 - [ ] Uji Latar Belakang (Timer Sleep Test). (perlu manual di device)
 - [ ] Uji Flow Psikologis. (perlu manual)
+- [ ] Safari iOS tab biasa: timer selesai tetap memunculkan decision modal (tanpa Notification API).
+- [ ] Safari iOS: chime terdengar setelah unlock audio, dan panduan pasang menampilkan Bagikan → Tambah ke Layar Utama.
 
 ## Acceptance Criteria MVP
 - [x] CRUD task & subtask offline.

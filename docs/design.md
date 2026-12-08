@@ -285,7 +285,7 @@ Maskot Mula adalah **tunas yang sudah ada di logo**, bukan karakter baru. Tidak 
 - Tahap: **Biji** (0–4), **Tunas** (5–14), **Daun** (15–39), **Kuncup** (40–79), **Mekar** (80+).
 - Poin: +1 per sesi fokus yang selesai, +1 per langkah mikro yang berubah belum→selesai. Monoton; tidak ada layu, lapar, atau penalti idle.
 - Satu ilustrasi SVG inline dengan grup daun yang ditampilkan sesuai tahap (`data-stage`). Warna memakai token sage/amber; tanpa aset raster.
-- Tempat muncul: decision modal, empty state, footer Zen (kecil, muted), dan kartu **Tunasmu** di Settings. Tidak ada widget pertumbuhan di dashboard.
+- Tempat muncul: decision modal, empty state, footer Zen (kecil, muted), footer dashboard (kecil, ambient), dan kartu **Tunasmu** di Settings. Di dashboard jangan dijadikan kartu/widget baru.
 - Copy Settings: *"Tunas tumbuh dari langkah kecil. Ia tidak bisa layu, dan tidak menuntut apa pun."* Nama opsional maks 20 karakter.
 
 ---

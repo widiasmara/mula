@@ -5,7 +5,7 @@ import {
   toggleSubtask as toggleSubtaskDb, addSession,
   loadProfile, saveProfile, creditGrowth, mergeProfile
 } from './db.js';
-import { playZenChime } from './audio.js';
+import { playZenChime, primeZenAudio } from './audio.js';
 import { pickNextSubtask } from './task-utils.js';
 import { serializeBackup, parseBackup } from './backup.js';
 import { getDueState, duePriority } from './due.js';
@@ -184,6 +184,23 @@ Alpine.data('appShell', () => ({
   get tunasLabel() {
     return this.profile.name || 'Tunas Mula';
   },
+  get isStandalone() {
+    try {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    } catch (_) {
+      return false;
+    }
+  },
+  get isIOS() {
+    const ua = window.navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua)
+      || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+  },
+  get isIOSSafari() {
+    if (!this.isIOS) return false;
+    const ua = window.navigator.userAgent || '';
+    return /Safari\//.test(ua) && !/(CriOS|FxiOS|EdgiOS|OPiOS)\//.test(ua);
+  },
 
   dueFor(task) {
     return getDueState(task.targetDate, this.nowMs);
@@ -210,12 +227,14 @@ Alpine.data('appShell', () => ({
       if (e.data.type === 'tick') this.remaining = e.data.remaining;
       if (e.data.type === 'done') {
         this.remaining = 0;
-        playZenChime();
-        if (Notification.permission === 'granted') {
-          try { new Notification('Mula', { body: 'Waktu fokus selesai. Pilih lanjut atau berhenti.' }); } catch (_) {}
-        }
+        // Dialog harus tampil lebih dulu; audio/notifikasi bersifat opsional.
         this.modal = 'decision';
         this.announce('Waktu fokus selesai. Pilih lanjut atau berhenti.');
+        playZenChime();
+        // Safari iOS (tab biasa) tidak menyediakan Notification API.
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          try { new Notification('Mula', { body: 'Waktu fokus selesai. Pilih lanjut atau berhenti.' }); } catch (_) {}
+        }
       }
     };
 
@@ -422,6 +441,7 @@ Alpine.data('appShell', () => ({
     this.timerMode = 'focus';
     this.view = 'zen';
     this.resetZenArc();
+    primeZenAudio();
     this.timerWorker.postMessage({ type: 'start', seconds });
   },
 
@@ -477,6 +497,7 @@ Alpine.data('appShell', () => ({
     this.resetZenArc();
     this.closeModal();
     this.view = 'zen';
+    primeZenAudio();
     this.timerWorker.postMessage({ type: 'start', seconds });
     await this.refreshTasks();
     this.announce(`${this.momentumMinutes} menit momentum dimulai.`);
@@ -510,7 +531,7 @@ Alpine.data('appShell', () => ({
   },
 
   async requestNotif() {
-    if (!('Notification' in window)) {
+    if (typeof Notification === 'undefined' || typeof Notification.requestPermission !== 'function') {
       this.notifHint = 'Browser ini tidak mendukung notifikasi. Timer tetap berbunyi.';
       return;
     }
@@ -572,13 +593,26 @@ Alpine.data('appShell', () => ({
   },
 
   async installApp() {
+    if (this.isStandalone) {
+      this.installHint = 'Mula sudah terpasang dan sedang dibuka dari layar utama.';
+      return;
+    }
+    if (this.isIOS) {
+      this.installHint = this.isIOSSafari
+        ? 'Di iPhone/iPad: ketuk ikon Bagikan (kotak dengan panah ke atas), lalu pilih "Tambah ke Layar Utama".'
+        : 'Instalasi di iPhone/iPad hanya tersedia lewat Safari. Buka halaman ini di Safari, lalu ketuk Bagikan → "Tambah ke Layar Utama".';
+      return;
+    }
     if (!this.deferredInstall) {
-      this.installHint = 'Browser ini belum menawarkan instalasi otomatis. Di Chrome desktop, gunakan ikon instal di address bar atau menu ⋮ → "Install Mula". Di iPhone, buka menu Bagikan → "Tambah ke Layar Utama".';
+      this.installHint = 'Browser ini belum menawarkan instalasi otomatis. Gunakan ikon instal di address bar atau menu browser → "Install Mula" / "Tambahkan ke layar utama".';
       return;
     }
     this.deferredInstall.prompt();
-    await this.deferredInstall.userChoice;
+    const choice = await this.deferredInstall.userChoice;
     this.deferredInstall = null;
+    if (choice && choice.outcome === 'dismissed') {
+      this.installHint = 'Instalasi dibatalkan. Kamu bisa mencoba lagi kapan saja.';
+    }
   },
 
   async forceRefresh() {

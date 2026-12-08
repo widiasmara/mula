@@ -157,7 +157,7 @@ interface Profile {
 1. Tombol "Mulai {N} Menit" (N = durasi sesi awal, default 2) memilih **subtask pertama yang belum selesai** (`pickNextSubtask`); jika semua selesai, tampilkan judul tugas.
 2. Layar Zen menampilkan satu langkah aktif, countdown monospace besar (`role="timer"`, tanpa `aria-live` agar tidak dibacakan tiap detik), dan **Momentum Arc**: busur SVG yang makin terisi seiring waktu berjalan (bukan mengosongkan), dengan titik cahaya di ujungnya. Angka tetap sumber waktu utama; busur murni visual (`aria-hidden`). Busur bergerak dari celah kecil seperti logo menuju lingkaran penuh, berubah apricot pada 10 detik terakhir (bukan merah), lalu decision modal muncul.
 3. Langkah lain yang belum selesai ditampilkan **di bawah timer** sebagai informasi sekunder ("Langkah berikutnya", gaya muted, scrollable) agar fokus tetap pada satu aksi.
-4. Timer berjalan di Web Worker; saat 0 → `playZenChime()`, notifikasi (jika diizinkan), pengumuman `aria-live`, dan decision modal.
+4. Timer berjalan di Web Worker; saat 0 → **decision modal selalu tampil lebih dulu**, lalu `playZenChime()` dan notifikasi (jika didukung/diizinkan) sebagai efek samping opsional. Kegagalan audio/Notification tidak boleh menghalangi dialog (Safari iOS tab biasa tidak punya `Notification`).
 
 ### 6.4 Decision loop
 - **Berhenti sekarang** (netral): simpan sesi (`stopped_at_2min` untuk sesi awal, `extended_focus` untuk momentum), tandai subtask selesai, kembali ke dashboard.
@@ -169,7 +169,8 @@ interface Profile {
 ### 6.5 Pengaturan timer & notifikasi
 - Settings → **Timer**: "Sesi awal (menit)" (1–60, default 2) dan "Momentum (menit)" (1–120, default 15), disimpan di `localStorage` (`mula-focus-minutes`, `mula-momentum-minutes`).
 - Field bersifat draft: "Simpan" menyimpan dan meng-clamp nilai; "Batal" membuang perubahan.
-- Settings → **Notifikasi**: tombol izin dengan umpan balik inline (`role="status"`).
+- Settings → **Notifikasi**: tombol izin dengan umpan balik inline (`role="status"`). Di Safari iOS tab biasa API ini tidak tersedia; timer tetap menampilkan decision modal dan chime (audio di-unlock saat tombol mulai ditekan).
+- Settings → **Pasang aplikasi**: memakai prompt `beforeinstallprompt` bila tersedia. Di iOS, tombol berubah menjadi "Cara pasang" dan menampilkan panduan **Safari → Bagikan → Tambah ke Layar Utama**; browser pihak ketiga di iOS diarahkan membuka Safari. Bila sudah standalone, tombol disembunyikan dan status "sudah terpasang" ditampilkan.
 - Nilai timer berlaku pada sesi berikutnya; sesi yang sedang berjalan memakai durasi saat dimulai.
 
 ### 6.6 Cadangan data
@@ -180,7 +181,7 @@ interface Profile {
 - Berkas tidak valid ditolak dengan pesan yang bisa dibaca di Settings.
 
 ### 6.7 Tunas Mula (maskot pertumbuhan)
-- Tunas adalah simbol yang sudah ada di logo, bukan karakter baru. Muncul di decision modal, empty state, footer layar Zen, dan kartu **Tunasmu** di Settings — tidak sebagai widget dashboard.
+- Tunas adalah simbol yang sudah ada di logo, bukan karakter baru. Muncul di decision modal, empty state, footer layar Zen, footer dashboard (ukuran kecil), dan kartu **Tunasmu** di Settings — bukan kartu/widget baru di dashboard.
 - Lima tahap dari poin kumulatif: **Biji** (0–4), **Tunas** (5–14), **Daun** (15–39), **Kuncup** (40–79), **Mekar** (80+).
 - Pertumbuhan **monoton**: tidak ada layu, lapar, atau streak harian. Menghapus tugas tidak mengurangi poin.
 - Settings menampilkan tahap, jarak ke tahap berikutnya, dan input nama opsional (maks 20 karakter).
@@ -196,7 +197,8 @@ interface Profile {
 - **Status dinamis**: region `aria-live="polite"` mengumumkan tugas ditambah/dihapus/dipulihkan, sesi selesai, pertumbuhan tunas, dan hasil pengaturan.
 - **Due**: label relatif memakai `<time :datetime>` dan `aria-label` kalimat lengkap; status tidak disampaikan lewat warna saja. Denyut kartu dimatikan pada `prefers-reduced-motion`.
 - **Momentum Arc**: SVG `aria-hidden`; hanya digit `role="timer"` yang dibaca. Tanpa animasi saat `prefers-reduced-motion`.
-- Tunas: SVG dekoratif `aria-hidden`; nama/tahap tersedia sebagai teks di Settings.
+- Tunas: SVG dekoratif `aria-hidden`; nama/tahap tersedia sebagai teks di Settings dan footer dashboard.
+- **iOS**: decision modal tidak boleh bergantung pada `Notification`/Audio; tombol pasang harus memberi panduan Safari yang benar.
 - Header: logo + judul, **jam saat ini** (monospace 12px, muted, `tabular-nums`, di samping judul), tagline, ikon tema (terang/gelap), ikon pengaturan, ikon "Pasang aplikasi" saat prompt tersedia (layar ≥640px; di ponsel aksi pasang ada di Settings).
 - **Empty state** dibedakan: belum ada tugas vs filter kosong; saat memuat, tampil skeleton (bukan empty state).
 - **Tema default gelap** saat `mula-theme` belum ada; pilihan pengguna (`light`/`dark`) disimpan di `localStorage` dan dihormati. Tema diterapkan sebelum paint (inline script di `<head>`) dan `meta[theme-color]` ikut berubah, sehingga tidak ada kilatan terang.

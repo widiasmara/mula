@@ -211,6 +211,32 @@
         <p class="text-sm text-mula-text-muted mt-1">Tugasmu tetap ada — filter ini saja yang kosong.</p>
         <button @click="filterTag=''" class="mula-btn mula-btn-ghost mt-5">Lihat semua tugas</button>
       </div>
+
+      <!-- Tunas ambient di footer dashboard (bukan widget) -->
+      <footer x-show="loaded && tasks.length" class="mt-10 flex flex-col items-center gap-1 text-center" aria-label="Tunas Mula">
+        <svg viewBox="0 0 120 120" class="mula-tunas h-10 w-10" :data-stage="growth.stage" :class="growthJustGrew ? 'mula-tunas-grow' : ''" aria-hidden="true" focusable="false">
+          <ellipse cx="60" cy="100" rx="30" ry="4" fill="currentColor" opacity=".15"/>
+          <ellipse x-show="growth.stage === 0" cx="60" cy="94" rx="6" ry="8" fill="var(--mula-spark-500)"/>
+          <path x-show="growth.stage >= 1" d="M60 98V70" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path x-show="growth.stage >= 1" d="M60 84c-12 0-20-7-22-16 11 0 20 5 22 16z" fill="currentColor"/>
+          <path x-show="growth.stage >= 1" d="M60 78c12 0 20-7 22-16-11 0-20 5-22 16z" fill="currentColor" opacity=".82"/>
+          <path x-show="growth.stage >= 2" d="M60 98V48" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path x-show="growth.stage >= 2" d="M60 66c-11 0-18-6-20-14 10 0 18 5 20 14z" fill="currentColor"/>
+          <path x-show="growth.stage >= 2" d="M60 61c11 0 18-6 20-14-10 0-18 5-20 14z" fill="currentColor" opacity=".82"/>
+          <ellipse x-show="growth.stage >= 3" cx="60" cy="42" rx="6" ry="9" fill="var(--mula-spark-500)"/>
+          <g x-show="growth.stage >= 4">
+            <circle cx="60" cy="29" r="4" fill="var(--mula-spark-500)"/>
+            <circle cx="48" cy="35" r="4" fill="var(--mula-spark-500)"/>
+            <circle cx="72" cy="35" r="4" fill="var(--mula-spark-500)"/>
+            <circle cx="50" cy="46" r="4" fill="var(--mula-spark-500)"/>
+            <circle cx="70" cy="46" r="4" fill="var(--mula-spark-500)"/>
+            <circle cx="60" cy="40" r="5" fill="var(--mula-spark-apricot)"/>
+          </g>
+        </svg>
+        <p class="text-xs text-mula-text-muted">
+          <span x-text="tunasLabel"></span> · <span x-text="growth.name"></span>
+        </p>
+      </footer>
     </main>
 
     <!-- ============ ZEN FOCUS ============ -->
@@ -391,9 +417,9 @@
           <div class="flex items-center justify-between gap-3">
             <div>
               <h3 id="install-heading" class="text-sm font-semibold">Pasang aplikasi</h3>
-              <p class="text-xs text-mula-text-muted">Akses cepat dan tetap bisa dipakai offline.</p>
+              <p class="text-xs text-mula-text-muted" x-text="isStandalone ? 'Mula sudah terpasang di layar utama.' : 'Akses cepat dan tetap bisa dipakai offline.'"></p>
             </div>
-            <button @click="installApp()" class="mula-btn mula-btn-sage px-3! text-xs! shrink-0">Pasang</button>
+            <button x-show="!isStandalone" @click="installApp()" class="mula-btn mula-btn-sage px-3! text-xs! shrink-0" x-text="isIOS ? 'Cara pasang' : 'Pasang'"></button>
           </div>
           <p x-show="installHint" x-text="installHint" class="text-xs text-mula-text-muted mt-2 leading-relaxed"></p>
         </section>
