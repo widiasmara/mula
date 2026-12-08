@@ -55,7 +55,7 @@ Checklist pengerjaan & status. Spesifikasi lengkap ada di `docs/spec.md` (dokume
 - [x] `vite.config.js`: base dari `MULA_BASE` (default `/`), manifest menurunkan `start_url`/`scope` dan ikon relatif.
 - [x] Workflow `.github/workflows/deploy.yml`: test + build `/mula/` + upload artifact + deploy Pages.
 - [x] Dokumentasi deploy di `README.md`, `docs/spec.md` §8, dan `AGENTS.md` §2.
-- [ ] Verifikasi production: halaman 200, manifest `/mula/`, SW scope `/mula/`, install/offline.
+- [x] Verifikasi production: halaman 200, manifest `/mula/`, SW scope `/mula/`, font/logo termuat, offline reload bekerja (run Actions sukses).
 
 ## Verifikasi
 
