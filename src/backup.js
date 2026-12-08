@@ -1,24 +1,36 @@
 const MAX_TASKS = 5000;
+const MAX_PROFILE_NAME = 20;
 
 function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function normalizeProfile(profile) {
+  const points = Number(profile?.points);
+  return {
+    points: Number.isFinite(points) ? Math.max(0, Math.floor(points)) : 0,
+    name: typeof profile?.name === 'string' ? profile.name.trim().slice(0, MAX_PROFILE_NAME) : ''
+  };
+}
+
 /**
  * Bentuk berkas cadangan yang stabil. Versi dinaikkan bila skema berubah.
+ * v2 menambahkan profil tunas (poin pertumbuhan + nama).
  */
-export function serializeBackup(tasks) {
+export function serializeBackup(tasks, profile) {
   return {
     app: 'mula',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
+    profile: normalizeProfile(profile),
     tasks: Array.isArray(tasks) ? tasks : []
   };
 }
 
 /**
  * Validasi + normalisasi isi berkas cadangan.
- * Menerima format `{ tasks: [...] }` maupun array task langsung.
+ * Menerima v1 (`{ tasks }`) maupun v2 (`{ tasks, profile }`), juga array task langsung.
+ * Mengembalikan `{ tasks, profile }`.
  * Melempar Error dengan pesan yang bisa ditampilkan ke pengguna.
  */
 export function parseBackup(text) {
@@ -62,5 +74,8 @@ export function parseBackup(text) {
     throw new Error('Tidak ada tugas valid di berkas ini.');
   }
 
-  return tasks;
+  return {
+    tasks,
+    profile: normalizeProfile(isObject(data) && !Array.isArray(data) ? data.profile : undefined)
+  };
 }

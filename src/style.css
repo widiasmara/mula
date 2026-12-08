@@ -37,9 +37,12 @@
   --color-mula-spark: var(--mula-spark-500);
   --color-mula-spark-soft: var(--mula-spark-50);
   --color-mula-spark-apricot: var(--mula-spark-apricot);
+  --color-mula-spark-ink: var(--mula-spark-ink);
   --color-mula-destructive: var(--mula-destructive);
   --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --text-timer: 4rem;
+  --text-timer-lg: 4.5rem;
   --radius-mula: var(--mula-radius-xl);
   --shadow-mula-soft: var(--mula-shadow-soft);
   --shadow-mula-card: var(--mula-shadow-card);
@@ -250,6 +253,140 @@ body.mula-modal-open { overflow: hidden; }
   border-radius: var(--mula-radius-sm);
 }
 
+/* ===== Due urgency ===== */
+.mula-due-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--mula-text-secondary);
+}
+.mula-due-label[data-level="soon"]::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mula-spark-500);
+}
+.mula-due-label[data-level="today"],
+.mula-due-label[data-level="overdue"] {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--mula-radius-full);
+  font-weight: 600;
+  color: var(--mula-spark-ink);
+  background: var(--mula-spark-50);
+}
+.mula-due-label[data-level="overdue"] {
+  background: var(--mula-bg-surface-subtle);
+}
+
+.mula-card.mula-due-soon,
+.mula-card.mula-due-today,
+.mula-card.mula-due-overdue {
+  position: relative;
+  overflow: hidden;
+}
+.mula-card.mula-due-soon::before,
+.mula-card.mula-due-today::before,
+.mula-card.mula-due-overdue::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--mula-spark-500), var(--mula-spark-apricot) 45%, transparent 85%);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.mula-card.mula-due-today::before { opacity: 0.9; }
+.mula-card.mula-due-overdue::before {
+  opacity: 0.7;
+  background: linear-gradient(90deg, var(--mula-spark-apricot), var(--mula-spark-500) 45%, transparent 85%);
+}
+.mula-card.mula-due-today {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--mula-spark-50) 70%, transparent), transparent 55%);
+}
+.mula-card.mula-due-overdue {
+  border-color: color-mix(in srgb, var(--mula-spark-apricot) 45%, var(--mula-border));
+}
+
+/* ===== Zen progress arc ===== */
+.mula-zen-track {
+  stroke: var(--mula-border);
+  opacity: 0.55;
+}
+.mula-zen-arc {
+  stroke: var(--mula-sage-500);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - (var(--p, 0) * 100));
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+.mula-zen-orbit {
+  position: absolute;
+  inset: 4%;
+  transform: rotate(var(--angle, 0deg));
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+.mula-zen-spark {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--mula-sage-500);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mula-sage-500) 18%, transparent);
+}
+.is-closing .mula-zen-spark {
+  background: var(--mula-spark-500);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--mula-spark-500) 18%, transparent);
+}
+.is-reset .mula-zen-arc,
+.is-reset .mula-zen-orbit { transition: none !important; }
+
+/* ===== Tunas ===== */
+.mula-tunas {
+  color: var(--mula-sage-500);
+  display: block;
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mula-zen-arc { transition: stroke-dashoffset 1s linear; }
+  .mula-zen-orbit { transition: transform 1s linear; }
+  .mula-zen-spark { animation: mula-breathe 6s ease-in-out infinite; }
+  .mula-due-pulse .mula-due-label[data-level="today"],
+  .mula-due-pulse .mula-due-label[data-level="overdue"] {
+    animation: mula-due-breathe 2.4s var(--mula-ease) infinite;
+  }
+  .mula-decision-icon { animation: mula-bloom 0.6s var(--mula-ease); }
+  .mula-tunas-grow { animation: mula-tunas-pop 0.9s var(--mula-ease); }
+}
+
+@keyframes mula-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(0.86); }
+}
+@keyframes mula-due-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@keyframes mula-bloom {
+  0% { transform: scale(0.82); opacity: 0.6; }
+  60% { transform: scale(1.04); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes mula-tunas-pop {
+  0% { transform: scale(0.92); }
+  55% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   body { transition: none; }
   .mula-card, .mula-btn, .mula-icon-btn, .mula-input, .mula-check {
@@ -257,4 +394,10 @@ body.mula-modal-open { overflow: hidden; }
   }
   .mula-btn:active { transform: none; }
   .mula-skeleton { animation: none !important; }
+  .mula-zen-arc, .mula-zen-orbit, .mula-zen-spark,
+  .mula-decision-icon, .mula-tunas-grow,
+  .mula-due-pulse .mula-due-label {
+    animation: none !important;
+    transition: none !important;
+  }
 }

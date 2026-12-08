@@ -74,6 +74,8 @@ Token desain tersedia dalam format JSON `tokens/design-tokens.json` dan CSS Vari
 #F59E0B (Amber 500 - Dopamine Trigger)
 #FB923C (Apricot - Momentum Energy)
 #FFFBEB (Spark 50 - Card Highlight)
+#B45309 (Spark Ink - teks pill amber di light, kontras ≥ 4.5:1)
+#FBBF24 (Spark Ink - teks pill amber di dark)
 
 [ Permissive Status ]
 #10B981 (Success Calm - Micro-step Done)
@@ -98,6 +100,7 @@ Token desain tersedia dalam format JSON `tokens/design-tokens.json` dan CSS Vari
 --mula-sage-600: #2D6A4F;
 --mula-spark-500: #F59E0B;
 --mula-spark-apricot: #FB923C;
+--mula-spark-ink: #B45309;
 
 /* Dark Mode (.dark) */
 --mula-bg-canvas: #0F172A;
@@ -108,6 +111,7 @@ Token desain tersedia dalam format JSON `tokens/design-tokens.json` dan CSS Vari
 --mula-text-secondary: #CBD5E1;
 --mula-text-muted: #94A3B8;
 --mula-sage-500: #52B788;
+--mula-spark-ink: #FBBF24;
 ```
 
 Catatan kontras: pasangan muted/sekunder di atas lolos WCAG AA (≥ 4.5:1) untuk teks kecil pada canvas, surface, dan surface-subtle. Tag memakai `text-mula-sage-dark` di light dan `dark:text-mula-sage` di dark.
@@ -202,7 +206,7 @@ AI Agent yang menghasilkan antarmuka, teks tombol, placeholder, dan notifikasi *
 ### A. The Zen Focus Screen (Timer Fokus)
 Saat pengguna menekan **"Mulai 2 Menit"**, seluruh UI dashboard disembunyikan. Yang tampak di layar hanyalah:
 1. Satu micro-step tunggal yang sedang dikerjakan.
-2. Hitungan mundur `02:00` besar dengan font monospace.
+2. Hitungan mundur `02:00` besar dengan font monospace, dikelilingi Momentum Arc yang mengisi (lihat §6.E).
 3. Tombol darurat bebas rasa bersalah: *"Saya Mau Berhenti"*.
 
 ```tsx
@@ -248,6 +252,40 @@ Jam adalah informasi ambient, bukan aksi — jangan taruh di kluster tombol atau
 - **Aksesibilitas**: elemen `<time>` dengan `datetime` lokal dan `aria-label="Waktu sekarang 08.42"`.
 - Alasan: task app dipakai oleh orang dengan time-blindness; jam harus selalu terlihat tanpa menambah tinggi header atau menyaingi tombol aksi.
 
+### D. Status Due pada Kartu Tugas
+Urgensi di Mula adalah **kejelasan jarak waktu + izin untuk mulai**, bukan tekanan. Karena itu tidak ada merah, tidak ada alarm, dan tidak ada teks menghakimi.
+
+| Level | Kondisi | Ornamen | Label |
+| :--- | :--- | :--- | :--- |
+| `calm` | > 3 hari | — | `8 Des · 14.00` (muted) |
+| `soon` | 1–3 hari | Garis rambut 2px gradien amber→apricot (35%) + titik amber 6px | `Besok · 14.00` / `2 hari lagi · 14.00` |
+| `today` | hari kalender sama | Garis rambut 90%, sapuan `spark-soft` tipis, pill amber-soft, denyut halus 2.4s **hanya kartu terdekat** | `Hari ini · 14.00` |
+| `overdue` | sebelum hari ini | Garis rambut 70%, outline apricot, ikon busur terbuka, tanpa animasi | `Lewat 2 hari` |
+
+- Warna teks pill memakai `--mula-spark-ink` (bukan `spark-500`) agar lolos kontras 4.5:1.
+- Kartu `today`/`overdue` dipin ke atas daftar; sisanya mempertahankan urutan `createdAt`.
+- Status tidak boleh disampaikan lewat warna saja: selalu ada label teks dan `aria-label` kalimat lengkap.
+- Copy contoh: *"Hari ini · 14.00 — masih ada ruang untuk mulai."* / *"Lewat 2 hari. Belum terlambat untuk satu langkah kecil."*
+
+### E. Momentum Arc (Zen Focus)
+Timer digit tetap elemen utama; busur adalah lapisan rasa.
+
+- Busur SVG mengelilingi digit, mulai dari celah kecil (seperti bukaan 1/30 pada logo) dan **mengisi** menuju lingkaran penuh. Jangan membuat busur yang mengosongkan waktu.
+- Titik cahaya kecil berada di ujung busur; ia bergerak mengikuti progres. Jangan memakai tunas sebagai titik berputar (aturan logo: tunas tidak diputar).
+- 10 detik terakhir: titik dan busur berubah apricot; tidak pernah merah. Decision modal lalu muncul dengan animasi mekar 600ms pada ilustrasi tunas.
+- Stroke track 3–4px, opacity rendah; digit 64–72px (token `text-timer` / `text-timer-lg`), monospace, `role="timer"`.
+- Transisi `stroke-dashoffset 1s linear` mengikuti tick worker. Tidak ada animasi JavaScript per frame.
+- `prefers-reduced-motion`: tanpa transisi, denyut, atau mekar; busur tetap menampilkan progres statis.
+
+### F. Tunas Mula
+Maskot Mula adalah **tunas yang sudah ada di logo**, bukan karakter baru. Tidak perlu wajah; ekspresi datang dari postur dan gerak.
+
+- Tahap: **Biji** (0–4), **Tunas** (5–14), **Daun** (15–39), **Kuncup** (40–79), **Mekar** (80+).
+- Poin: +1 per sesi fokus yang selesai, +1 per langkah mikro yang berubah belum→selesai. Monoton; tidak ada layu, lapar, atau penalti idle.
+- Satu ilustrasi SVG inline dengan grup daun yang ditampilkan sesuai tahap (`data-stage`). Warna memakai token sage/amber; tanpa aset raster.
+- Tempat muncul: decision modal, empty state, footer Zen (kecil, muted), dan kartu **Tunasmu** di Settings. Tidak ada widget pertumbuhan di dashboard.
+- Copy Settings: *"Tunas tumbuh dari langkah kecil. Ia tidak bisa layu, dan tidak menuntut apa pun."* Nama opsional maks 20 karakter.
+
 ---
 
 ## 7. Checklist Implementasi untuk AI Agent
@@ -264,3 +302,6 @@ Sebelum menyelesaikan tugas pembuatan komponen atau halaman, verifikasi hal-hal 
 - [ ] Apakah setiap input punya `<label for>` (atau `aria-label`) dan setiap target sentuh minimal 44px?
 - [ ] Apakah modal memakai `role="dialog"`/`alertdialog` + `aria-modal`, fokus masuk saat dibuka, Escape menutup (kecuali decision), dan scroll latar terkunci?
 - [ ] Apakah teks kecil memakai token `--mula-text-muted`/`--mula-text-secondary` yang lolos kontras 4.5:1?
+- [ ] Apakah status due memakai amber/`spark-ink` (bukan merah) dan selalu punya label teks selain warna?
+- [ ] Apakah busur Zen mengisi waktu (bukan mengosongkan) dan digit tetap `role="timer"` satu-satunya sumber waktu?
+- [ ] Apakah pertumbuhan tunas monoton (tidak berkurang saat tugas dihapus) dan tidak muncul sebagai widget dashboard?

@@ -6,6 +6,24 @@ db.version(1).stores({
   tasks: 'id, status, targetDate, createdAt'
 });
 
+// v2: profil pertumbuhan tunas (poin monoton + nama opsional).
+db.version(2).stores({
+  tasks: 'id, status, targetDate, createdAt',
+  meta: 'key'
+});
+
+const ROOT_PROFILE_KEY = 'profile';
+const MAX_PROFILE_NAME = 20;
+
+function normalizeProfile(record) {
+  const points = Number(record?.points);
+  return {
+    points: Number.isFinite(points) ? Math.max(0, Math.floor(points)) : 0,
+    name: typeof record?.name === 'string' ? record.name.slice(0, MAX_PROFILE_NAME) : '',
+    updatedAt: Number.isFinite(record?.updatedAt) ? record.updatedAt : 0
+  };
+}
+
 function uuid() {
   return (crypto.randomUUID && crypto.randomUUID()) || (Math.random().toString(36).slice(2) + Date.now().toString(36));
 }
@@ -53,9 +71,75 @@ export async function addSubtask(taskId, title, isFirstStep = false) {
 
 export async function toggleSubtask(taskId, subtaskId) {
   const task = await db.tasks.get(taskId);
-  if (!task) return;
-  task.subtasks = task.subtasks.map(s => s.id === subtaskId ? { ...s, completed: !s.completed } : s);
+  if (!task) return null;
+  let wasCompleted = null;
+  task.subtasks = task.subtasks.map(s => {
+    if (s.id !== subtaskId) return s;
+    wasCompleted = !!s.completed;
+    return { ...s, completed: !s.completed };
+  });
   await db.tasks.put({ ...task, updatedAt: Date.now() });
+  if (wasCompleted === null) return null;
+  return { wasCompleted, completed: !wasCompleted };
+}
+
+export async function loadProfile() {
+  return normalizeProfile(await db.meta.get(ROOT_PROFILE_KEY));
+}
+
+export async function saveProfile(patch = {}) {
+  return db.transaction('rw', db.meta, async () => {
+    const current = await loadProfile();
+    const next = {
+      key: ROOT_PROFILE_KEY,
+      points: Number.isFinite(Number(patch.points))
+        ? Math.max(0, Math.floor(Number(patch.points)))
+        : current.points,
+      name: typeof patch.name === 'string'
+        ? patch.name.trim().slice(0, MAX_PROFILE_NAME)
+        : current.name,
+      updatedAt: Date.now()
+    };
+    await db.meta.put(next);
+    return normalizeProfile(next);
+  });
+}
+
+/**
+ * Menambah poin pertumbuhan. Nilai tidak pernah berkurang,
+ * dan pemanggilan dengan delta <= 0 diabaikan.
+ */
+export async function creditGrowth(delta = 1) {
+  const amount = Number(delta);
+  if (!Number.isFinite(amount) || amount <= 0) return loadProfile();
+  return db.transaction('rw', db.meta, async () => {
+    const current = await loadProfile();
+    const next = {
+      key: ROOT_PROFILE_KEY,
+      points: current.points + Math.floor(amount),
+      name: current.name,
+      updatedAt: Date.now()
+    };
+    await db.meta.put(next);
+    return normalizeProfile(next);
+  });
+}
+
+/**
+ * Menggabungkan profil dari cadangan tanpa memundurkan pertumbuhan.
+ */
+export async function mergeProfile(imported = {}) {
+  const current = await loadProfile();
+  const importedPoints = Number.isFinite(Number(imported.points))
+    ? Math.max(0, Math.floor(Number(imported.points)))
+    : 0;
+  const importedName = typeof imported.name === 'string'
+    ? imported.name.trim().slice(0, MAX_PROFILE_NAME)
+    : '';
+  return saveProfile({
+    points: Math.max(current.points, importedPoints),
+    name: current.name || importedName
+  });
 }
 
 export async function addSession(taskId, session) {

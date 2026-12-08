@@ -1,9 +1,13 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { db, loadTasks, createTask, addSubtask, addSession, toggleSubtask } from '../src/db.js';
+import {
+  db, loadTasks, createTask, addSubtask, addSession, toggleSubtask,
+  loadProfile, saveProfile, creditGrowth, mergeProfile
+} from '../src/db.js';
 
 beforeEach(async () => {
   await db.tasks.clear();
+  await db.meta.clear();
 });
 
 describe('Dexie db', () => {
@@ -34,5 +38,43 @@ describe('Dexie db', () => {
     const list = await loadTasks();
     expect(list[0].subtasks.length).toBe(1);
     expect(list[0].sessions.length).toBe(1);
+  });
+
+  it('returns the previous completion state when toggling', async () => {
+    const t = await createTask('Toggle state');
+    const sub = await addSubtask(t.id, 'Langkah');
+    expect(await toggleSubtask(t.id, sub.id)).toEqual({ wasCompleted: false, completed: true });
+    expect(await toggleSubtask(t.id, sub.id)).toEqual({ wasCompleted: true, completed: false });
+    expect(await toggleSubtask(t.id, 'tidak-ada')).toBe(null);
+  });
+
+  it('starts with an empty growth profile', async () => {
+    const profile = await loadProfile();
+    expect(profile.points).toBe(0);
+    expect(profile.name).toBe('');
+  });
+
+  it('credits growth monotonically', async () => {
+    expect((await creditGrowth(2)).points).toBe(2);
+    expect((await creditGrowth(3)).points).toBe(5);
+    expect((await creditGrowth(-10)).points).toBe(5);
+    expect((await creditGrowth(0)).points).toBe(5);
+  });
+
+  it('saves and trims the tunas name', async () => {
+    const profile = await saveProfile({ name: '  Bimo  ' });
+    expect(profile.name).toBe('Bimo');
+    expect((await loadProfile()).name).toBe('Bimo');
+  });
+
+  it('merges imported profile without shrinking growth', async () => {
+    await creditGrowth(10);
+    const merged = await mergeProfile({ points: 4, name: 'Awal' });
+    expect(merged.points).toBe(10);
+    expect(merged.name).toBe('Awal');
+
+    const named = await mergeProfile({ points: 12, name: 'Bimo' });
+    expect(named.points).toBe(12);
+    expect(named.name).toBe('Awal');
   });
 });

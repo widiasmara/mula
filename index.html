@@ -117,7 +117,7 @@
       <!-- Task list -->
       <ul class="space-y-3" aria-label="Daftar tugas">
         <template x-for="task in filteredTasks" :key="task.id">
-          <li class="mula-card p-4 group">
+          <li class="mula-card p-4 group" :class="'mula-due-' + dueFor(task).level + (nearestUrgentId === task.id ? ' mula-due-pulse' : '')">
             <div class="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:gap-3">
               <div class="flex-1 min-w-0">
                 <p class="font-semibold text-mula-text leading-snug wrap-break-word" x-text="task.title"></p>
@@ -126,7 +126,16 @@
                   <template x-for="tag in task.tags" :key="tag">
                     <span class="text-xs font-medium rounded-full px-2 py-0.5 bg-mula-sage-soft text-mula-sage-dark dark:text-mula-sage" x-text="tag"></span>
                   </template>
-                  <span x-show="task.targetDate" class="text-xs text-mula-text-secondary" x-text="task.targetDate ? new Date(task.targetDate).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''"></span>
+                  <time x-show="task.targetDate"
+                        :datetime="task.targetDate || null"
+                        :data-level="dueFor(task).level"
+                        :aria-label="dueFor(task).spoken"
+                        class="mula-due-label">
+                    <svg x-show="dueFor(task).level === 'overdue'" aria-hidden="true" focusable="false" class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <path d="M21 12a9 9 0 1 0-3.5 7.1"/><path d="M21 3v5h-5"/>
+                    </svg>
+                    <span x-text="dueFor(task).label"></span>
+                  </time>
                 </div>
               </div>
 
@@ -168,11 +177,30 @@
 
       <!-- Empty state: belum ada tugas sama sekali -->
       <div x-show="loaded && !tasks.length" class="text-center py-14">
-        <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-mula-surface-subtle">
-          <img src="/assets/brand/logo-mark.svg" alt="" class="h-9 w-9 opacity-80" />
+        <div class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-2xl bg-mula-surface-subtle">
+          <svg viewBox="0 0 120 120" class="mula-tunas h-14 w-14" :data-stage="growth.stage" :class="growthJustGrew ? 'mula-tunas-grow' : ''" aria-hidden="true" focusable="false">
+            <ellipse cx="60" cy="100" rx="30" ry="4" fill="currentColor" opacity=".15"/>
+            <ellipse x-show="growth.stage === 0" cx="60" cy="94" rx="6" ry="8" fill="var(--mula-spark-500)"/>
+            <path x-show="growth.stage >= 1" d="M60 98V70" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <path x-show="growth.stage >= 1" d="M60 84c-12 0-20-7-22-16 11 0 20 5 22 16z" fill="currentColor"/>
+            <path x-show="growth.stage >= 1" d="M60 78c12 0 20-7 22-16-11 0-20 5-22 16z" fill="currentColor" opacity=".82"/>
+            <path x-show="growth.stage >= 2" d="M60 98V48" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <path x-show="growth.stage >= 2" d="M60 66c-11 0-18-6-20-14 10 0 18 5 20 14z" fill="currentColor"/>
+            <path x-show="growth.stage >= 2" d="M60 61c11 0 18-6 20-14-10 0-18 5-20 14z" fill="currentColor" opacity=".82"/>
+            <ellipse x-show="growth.stage >= 3" cx="60" cy="42" rx="6" ry="9" fill="var(--mula-spark-500)"/>
+            <g x-show="growth.stage >= 4">
+              <circle cx="60" cy="29" r="4" fill="var(--mula-spark-500)"/>
+              <circle cx="48" cy="35" r="4" fill="var(--mula-spark-500)"/>
+              <circle cx="72" cy="35" r="4" fill="var(--mula-spark-500)"/>
+              <circle cx="50" cy="46" r="4" fill="var(--mula-spark-500)"/>
+              <circle cx="70" cy="46" r="4" fill="var(--mula-spark-500)"/>
+              <circle cx="60" cy="40" r="5" fill="var(--mula-spark-apricot)"/>
+            </g>
+          </svg>
         </div>
         <p class="font-semibold text-mula-text">Pikiranmu sedang penuh?</p>
         <p class="text-sm text-mula-text-muted mt-1">Tulis satu hal kecil yang ingin kamu mulai di atas.</p>
+        <p class="text-xs text-mula-text-muted mt-3" x-text="tunasLabel"></p>
       </div>
 
       <!-- Empty state: filter tidak menemukan tugas -->
@@ -190,7 +218,17 @@
         <span x-text="currentStep"></span>
       </span>
 
-      <div role="timer" aria-live="off" class="font-mono text-7xl sm:text-8xl font-bold tracking-tight text-mula-sage-dark dark:text-mula-sage tabular-nums" x-text="formattedTime"></div>
+      <div class="relative mx-auto my-6 flex aspect-square w-64 max-w-[76vw] items-center justify-center"
+           :class="(zenReset ? 'is-reset ' : '') + (remaining <= 10 ? 'is-closing' : '')">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 100 100" class="absolute inset-0 h-full w-full">
+          <circle class="mula-zen-track" cx="50" cy="50" r="46" pathLength="100" fill="none" stroke-width="1.5" />
+          <circle class="mula-zen-arc" cx="50" cy="50" r="46" pathLength="100" fill="none" stroke-width="1.5" :style="'--p:' + zenProgress" />
+        </svg>
+        <div class="mula-zen-orbit" :style="'--angle:' + (zenProgress * 360) + 'deg'" aria-hidden="true">
+          <span class="mula-zen-spark"></span>
+        </div>
+        <div role="timer" aria-live="off" class="font-mono text-timer sm:text-timer-lg leading-none font-bold tracking-tight text-mula-sage-dark dark:text-mula-sage tabular-nums" x-text="formattedTime"></div>
+      </div>
 
       <p class="text-sm text-mula-text-secondary max-w-xs mt-8 leading-relaxed">
         Hanya fokus pada satu aksi ini. Kamu berhak berhenti sepenuhnya saat bel berbunyi.
@@ -212,6 +250,29 @@
       <button @click="permissiveExit()" class="mt-8 inline-flex min-h-11 items-center text-xs font-medium text-mula-text-muted hover:text-mula-text-secondary underline underline-offset-4 transition-colors">
         Hentikan timer (bebas rasa bersalah)
       </button>
+
+      <div class="mt-8 flex flex-col items-center gap-1" aria-hidden="true">
+        <svg viewBox="0 0 120 120" class="mula-tunas h-10 w-10" :data-stage="growth.stage" :class="growthJustGrew ? 'mula-tunas-grow' : ''" focusable="false">
+          <ellipse cx="60" cy="100" rx="30" ry="4" fill="currentColor" opacity=".15"/>
+          <ellipse x-show="growth.stage === 0" cx="60" cy="94" rx="6" ry="8" fill="var(--mula-spark-500)"/>
+          <path x-show="growth.stage >= 1" d="M60 98V70" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path x-show="growth.stage >= 1" d="M60 84c-12 0-20-7-22-16 11 0 20 5 22 16z" fill="currentColor"/>
+          <path x-show="growth.stage >= 1" d="M60 78c12 0 20-7 22-16-11 0-20 5-22 16z" fill="currentColor" opacity=".82"/>
+          <path x-show="growth.stage >= 2" d="M60 98V48" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path x-show="growth.stage >= 2" d="M60 66c-11 0-18-6-20-14 10 0 18 5 20 14z" fill="currentColor"/>
+          <path x-show="growth.stage >= 2" d="M60 61c11 0 18-6 20-14-10 0-18 5-20 14z" fill="currentColor" opacity=".82"/>
+          <ellipse x-show="growth.stage >= 3" cx="60" cy="42" rx="6" ry="9" fill="var(--mula-spark-500)"/>
+          <g x-show="growth.stage >= 4">
+            <circle cx="60" cy="29" r="4" fill="var(--mula-spark-500)"/>
+            <circle cx="48" cy="35" r="4" fill="var(--mula-spark-500)"/>
+            <circle cx="72" cy="35" r="4" fill="var(--mula-spark-500)"/>
+            <circle cx="50" cy="46" r="4" fill="var(--mula-spark-500)"/>
+            <circle cx="70" cy="46" r="4" fill="var(--mula-spark-500)"/>
+            <circle cx="60" cy="40" r="5" fill="var(--mula-spark-apricot)"/>
+          </g>
+        </svg>
+        <p class="text-xs text-mula-text-muted" x-text="tunasLabel"></p>
+      </div>
     </section>
 
     <!-- Undo bar -->
@@ -280,8 +341,26 @@
     <!-- ============ DECISION MODAL ============ -->
     <div x-show="modal === 'decision'" data-modal="decision" x-transition.opacity.duration.150ms class="mula-overlay">
       <div class="mula-modal text-center" role="alertdialog" aria-modal="true" aria-labelledby="decision-title" aria-describedby="decision-desc" tabindex="-1">
-        <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-mula-spark-soft">
-          <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-mula-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3v4M11 17v4M3 11h4M17 11h4"/><circle cx="11" cy="11" r="4"/></svg>
+        <div class="mula-decision-icon mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-mula-spark-soft">
+          <svg viewBox="0 0 120 120" class="mula-tunas h-12 w-12" :data-stage="growth.stage" aria-hidden="true" focusable="false">
+            <ellipse cx="60" cy="100" rx="30" ry="4" fill="currentColor" opacity=".15"/>
+            <ellipse x-show="growth.stage === 0" cx="60" cy="94" rx="6" ry="8" fill="var(--mula-spark-500)"/>
+            <path x-show="growth.stage >= 1" d="M60 98V70" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <path x-show="growth.stage >= 1" d="M60 84c-12 0-20-7-22-16 11 0 20 5 22 16z" fill="currentColor"/>
+            <path x-show="growth.stage >= 1" d="M60 78c12 0 20-7 22-16-11 0-20 5-22 16z" fill="currentColor" opacity=".82"/>
+            <path x-show="growth.stage >= 2" d="M60 98V48" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <path x-show="growth.stage >= 2" d="M60 66c-11 0-18-6-20-14 10 0 18 5 20 14z" fill="currentColor"/>
+            <path x-show="growth.stage >= 2" d="M60 61c11 0 18-6 20-14-10 0-18 5-20 14z" fill="currentColor" opacity=".82"/>
+            <ellipse x-show="growth.stage >= 3" cx="60" cy="42" rx="6" ry="9" fill="var(--mula-spark-500)"/>
+            <g x-show="growth.stage >= 4">
+              <circle cx="60" cy="29" r="4" fill="var(--mula-spark-500)"/>
+              <circle cx="48" cy="35" r="4" fill="var(--mula-spark-500)"/>
+              <circle cx="72" cy="35" r="4" fill="var(--mula-spark-500)"/>
+              <circle cx="50" cy="46" r="4" fill="var(--mula-spark-500)"/>
+              <circle cx="70" cy="46" r="4" fill="var(--mula-spark-500)"/>
+              <circle cx="60" cy="40" r="5" fill="var(--mula-spark-apricot)"/>
+            </g>
+          </svg>
         </div>
         <h2 id="decision-title" class="text-xl font-bold tracking-tight" x-text="decisionTitle"></h2>
         <p id="decision-desc" class="text-sm text-mula-text-secondary mt-1.5" x-text="decisionBody"></p>
@@ -330,6 +409,38 @@
             </div>
           </div>
           <p class="text-xs text-mula-text-muted leading-relaxed">Dua menit sudah cukup untuk mulai. Sesuaikan bila ritme fokusmu berbeda.</p>
+        </section>
+
+        <section class="mt-5 border-t border-mula-border pt-4" aria-labelledby="tunas-heading">
+          <h3 id="tunas-heading" class="text-xs font-semibold uppercase tracking-[0.12em] text-mula-text-muted mb-2">Tunasmu</h3>
+          <div class="flex items-center gap-3">
+            <svg viewBox="0 0 120 120" class="mula-tunas h-14 w-14 shrink-0" :data-stage="growth.stage" :class="growthJustGrew ? 'mula-tunas-grow' : ''" aria-hidden="true" focusable="false">
+              <ellipse cx="60" cy="100" rx="30" ry="4" fill="currentColor" opacity=".15"/>
+              <ellipse x-show="growth.stage === 0" cx="60" cy="94" rx="6" ry="8" fill="var(--mula-spark-500)"/>
+              <path x-show="growth.stage >= 1" d="M60 98V70" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+              <path x-show="growth.stage >= 1" d="M60 84c-12 0-20-7-22-16 11 0 20 5 22 16z" fill="currentColor"/>
+              <path x-show="growth.stage >= 1" d="M60 78c12 0 20-7 22-16-11 0-20 5-22 16z" fill="currentColor" opacity=".82"/>
+              <path x-show="growth.stage >= 2" d="M60 98V48" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>
+              <path x-show="growth.stage >= 2" d="M60 66c-11 0-18-6-20-14 10 0 18 5 20 14z" fill="currentColor"/>
+              <path x-show="growth.stage >= 2" d="M60 61c11 0 18-6 20-14-10 0-18 5-20 14z" fill="currentColor" opacity=".82"/>
+              <ellipse x-show="growth.stage >= 3" cx="60" cy="42" rx="6" ry="9" fill="var(--mula-spark-500)"/>
+              <g x-show="growth.stage >= 4">
+                <circle cx="60" cy="29" r="4" fill="var(--mula-spark-500)"/>
+                <circle cx="48" cy="35" r="4" fill="var(--mula-spark-500)"/>
+                <circle cx="72" cy="35" r="4" fill="var(--mula-spark-500)"/>
+                <circle cx="50" cy="46" r="4" fill="var(--mula-spark-500)"/>
+                <circle cx="70" cy="46" r="4" fill="var(--mula-spark-500)"/>
+                <circle cx="60" cy="40" r="5" fill="var(--mula-spark-apricot)"/>
+              </g>
+            </svg>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold" x-text="growth.name"></p>
+              <p class="text-xs text-mula-text-muted" x-text="growthHint"></p>
+            </div>
+          </div>
+          <label for="pet-name" class="block text-xs font-semibold text-mula-text-secondary mb-1.5 mt-3">Nama tunas (opsional)</label>
+          <input id="pet-name" x-model="formPetName" type="text" maxlength="20" placeholder="misal. Bimo" class="mula-input text-sm" />
+          <p class="text-xs text-mula-text-muted mt-2 leading-relaxed">Tunas tumbuh dari langkah kecil. Ia tidak bisa layu, dan tidak menuntut apa pun.</p>
         </section>
 
         <section class="mt-5 border-t border-mula-border pt-4" aria-labelledby="notif-heading">

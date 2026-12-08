@@ -28,7 +28,7 @@ Detail lengkap ada di `docs/design.md`; token di `tokens/tokens.css` dan `tokens
 - **Palet**:
   - Canvas: `#FBFBF9` (light) / `#0F172A` (dark)
   - Sage (calm/trust): `#3B7A57`, `#2D6A4F`, soft `#DFEDE5`
-  - Amber (spark): `#F59E0B`, apricot `#FB923C`, soft `#FFFBEB`
+  - Amber (spark): `#F59E0B`, apricot `#FB923C`, soft `#FFFBEB`, `spark-ink` `#B45309` (light) / `#FBBF24` (dark) untuk teks/pill yang lolos kontras
   - Status: success `#10B981`, permissive exit `#6366F1`, destructive `#E11D48` (hanya untuk konfirmasi hapus)
 - **Tipografi**: Plus Jakarta Sans (UI), JetBrains Mono (timer).
 - **Bentuk**: radius kartu/modal 24px, tombol/input 12px, chip pill; shadow lembut bernuansa sage.
@@ -67,6 +67,8 @@ src/backup.js              # serialisasi & validasi cadangan JSON
 src/timer-core.js          # logika tick timer (unit-testable)
 src/timer-worker.js        # countdown Web Worker
 src/task-utils.js          # pickNextSubtask()
+src/due.js                 # getDueState() & prioritas due
+src/growth.js              # stageFor() tahap tunas
 src/style.css              # Tailwind + token + font lokal + komponen UI
 tokens/                    # design tokens
 public/fonts/              # woff2 latin (Plus Jakarta Sans, JetBrains Mono)
@@ -81,9 +83,13 @@ State flow: `appShell().init()` memuat task dari Dexie → render via Alpine. Se
 ## 5. Model Data
 
 ```ts
-// IndexedDB (Dexie) — database "mula", tabel "tasks"
-db.version(1).stores({ tasks: 'id, status, targetDate, createdAt' });
+// IndexedDB (Dexie) — database "mula"
+db.version(2).stores({
+  tasks: 'id, status, targetDate, createdAt',
+  meta: 'key'
+});
 // subtasks & sessions disimpan nested di dalam task.
+// meta menyimpan profil tunas: { key: 'profile', points, name, updatedAt }
 
 interface Task {
   id: string;                 // crypto.randomUUID()
@@ -114,6 +120,14 @@ interface FocusSession {
   durationSeconds: number;
   outcome: 'stopped_at_2min' | 'extended_focus' | 'abandoned';
 }
+
+// Tabel meta — satu record profil tunas
+interface Profile {
+  key: 'profile';
+  points: number;      // monoton, hanya bertambah
+  name: string;        // nama opsional, maks 20 karakter
+  updatedAt: number;
+}
 ```
 
 ---
@@ -126,6 +140,12 @@ interface FocusSession {
 - **Hapus**: tombol ikon → konfirmasi inline di kartu ("Hapus tugas ini?"). Setelah dihapus muncul bilah "Urungkan" selama 6 detik.
 - **Filter**: chip "Semua" + tag. Bila filter tidak menemukan apa pun, tampil pesan khusus + tombol "Lihat semua tugas" (bukan empty state "belum ada tugas").
 - **Status subtask**: checkbox di kartu langsung tersimpan ke IndexedDB; seluruh baris langkah menjadi area klik.
+- **Target waktu (due)**: `targetDate` ditampilkan relatif dan memakai empat tingkat visual tanpa merah:
+  - `calm` (> 3 hari): tanggal absolut (`8 Des · 14.00`), muted.
+  - `soon` (1–3 hari): label `Besok`/`N hari lagi` + titik amber, garis rambut hangat 35% di tepi atas kartu.
+  - `today` (hari kalender yang sama): pill amber-soft `Hari ini · 14.00`, sapuan latar tipis, denyut halus hanya pada kartu terdekat.
+  - `overdue`: pill netral + teks `spark-ink` `Lewat N hari` + ikon busur terbuka; tanpa animasi dan tanpa kata menghakimi.
+  - Tugas `today`/`overdue` dipin ke atas daftar; sisanya mempertahankan urutan `createdAt`. Perhitungan berbasis hari kalender lokal, bukan selisih 24 jam.
 
 ### 6.2 Pemecahan tugas (guided decomposition)
 - Tombol "Pecah" membuka modal: *"Apa satu aksi fisik paling mudah yang bisa kamu lakukan dalam 30 detik pertama?"*
@@ -134,7 +154,7 @@ interface FocusSession {
 
 ### 6.3 Timer fokus (Zen Focus)
 1. Tombol "Mulai {N} Menit" (N = durasi sesi awal, default 2) memilih **subtask pertama yang belum selesai** (`pickNextSubtask`); jika semua selesai, tampilkan judul tugas.
-2. Layar Zen menampilkan satu langkah aktif, countdown monospace besar (`role="timer"`, tanpa `aria-live` agar tidak dibacakan tiap detik), lalu penjelasan singkat.
+2. Layar Zen menampilkan satu langkah aktif, countdown monospace besar (`role="timer"`, tanpa `aria-live` agar tidak dibacakan tiap detik), dan **Momentum Arc**: busur SVG yang makin terisi seiring waktu berjalan (bukan mengosongkan), dengan titik cahaya di ujungnya. Angka tetap sumber waktu utama; busur murni visual (`aria-hidden`). Busur bergerak dari celah kecil seperti logo menuju lingkaran penuh, berubah apricot pada 10 detik terakhir (bukan merah), lalu decision modal muncul.
 3. Langkah lain yang belum selesai ditampilkan **di bawah timer** sebagai informasi sekunder ("Langkah berikutnya", gaya muted, scrollable) agar fokus tetap pada satu aksi.
 4. Timer berjalan di Web Worker; saat 0 → `playZenChime()`, notifikasi (jika diizinkan), pengumuman `aria-live`, dan decision modal.
 
@@ -143,6 +163,7 @@ interface FocusSession {
 - **Lanjut momentum** (amber): timer sesuai durasi momentum (default 15 menit), tandai subtask selesai.
 - Kedua opsi setara secara visual (lebar, tinggi, dan bobot sama) dan tanpa penalti. `role="alertdialog"`, tidak bisa ditutup dengan Escape/klik luar.
 - Copy menyesuaikan mode dan durasi: sesi awal memakai "{N} menit pertama…", momentum memakai "{M} menit fokus…" dengan tombol "Tambah {M} menit lagi" / "Cukup di sini".
+- **Poin tunas**: +1 untuk setiap sesi fokus yang selesai (setelah memilih di decision modal) dan +1 saat subtask berubah `false → true` (manual atau lewat timer). Poin tidak pernah berkurang.
 
 ### 6.5 Pengaturan timer & notifikasi
 - Settings → **Timer**: "Sesi awal (menit)" (1–60, default 2) dan "Momentum (menit)" (1–120, default 15), disimpan di `localStorage` (`mula-focus-minutes`, `mula-momentum-minutes`).
@@ -151,9 +172,17 @@ interface FocusSession {
 - Nilai timer berlaku pada sesi berikutnya; sesi yang sedang berjalan memakai durasi saat dimulai.
 
 ### 6.6 Cadangan data
-- **Ekspor**: unduh `mula-backup-YYYY-MM-DD.json` berisi `{ app, version, exportedAt, tasks }`.
+- **Ekspor**: unduh `mula-backup-YYYY-MM-DD.json` berisi `{ app, version: 2, exportedAt, profile, tasks }`.
 - **Impor**: pilih berkas JSON → validasi (`src/backup.js`) → konfirmasi inline menampilkan jumlah tugas → `replaceTasks` (ID sama ditimpa).
+- Cadangan v1 (`{ tasks }`) tetap diterima; profil tunas default ke 0.
+- Impor tidak memundurkan pertumbuhan: `points = max(points lokal, points cadangan)`; nama tunas lokal dipertahankan bila sudah diisi.
 - Berkas tidak valid ditolak dengan pesan yang bisa dibaca di Settings.
+
+### 6.7 Tunas Mula (maskot pertumbuhan)
+- Tunas adalah simbol yang sudah ada di logo, bukan karakter baru. Muncul di decision modal, empty state, footer layar Zen, dan kartu **Tunasmu** di Settings — tidak sebagai widget dashboard.
+- Lima tahap dari poin kumulatif: **Biji** (0–4), **Tunas** (5–14), **Daun** (15–39), **Kuncup** (40–79), **Mekar** (80+).
+- Pertumbuhan **monoton**: tidak ada layu, lapar, atau streak harian. Menghapus tugas tidak mengurangi poin.
+- Settings menampilkan tahap, jarak ke tahap berikutnya, dan input nama opsional (maks 20 karakter).
 
 ---
 
@@ -163,7 +192,10 @@ interface FocusSession {
 - **Modal**: overlay redup + blur ringan, `role="dialog"`/`alertdialog` + `aria-modal` + `aria-labelledby`, fokus dipindah ke modal saat dibuka dan dikembalikan saat ditutup, Tab terkurung di dalam modal, Escape menutup (kecuali decision), scroll latar terkunci (`body.mula-modal-open`) dan layar di belakang diberi `inert`.
 - **Form**: setiap input punya `<label for>` (atau `aria-label`); placeholder bukan pengganti label. Baris checkbox dibungkus `<label>` sehingga teks langkah menjadi nama aksesibel sekaligus area klik.
 - **Target sentuh**: minimal 44px untuk tombol, ikon, chip filter, input, dan baris checkbox.
-- **Status dinamis**: region `aria-live="polite"` mengumumkan tugas ditambah/dihapus/dipulihkan, sesi selesai, dan hasil pengaturan.
+- **Status dinamis**: region `aria-live="polite"` mengumumkan tugas ditambah/dihapus/dipulihkan, sesi selesai, pertumbuhan tunas, dan hasil pengaturan.
+- **Due**: label relatif memakai `<time :datetime>` dan `aria-label` kalimat lengkap; status tidak disampaikan lewat warna saja. Denyut kartu dimatikan pada `prefers-reduced-motion`.
+- **Momentum Arc**: SVG `aria-hidden`; hanya digit `role="timer"` yang dibaca. Tanpa animasi saat `prefers-reduced-motion`.
+- Tunas: SVG dekoratif `aria-hidden`; nama/tahap tersedia sebagai teks di Settings.
 - Header: logo + judul, **jam saat ini** (monospace 12px, muted, `tabular-nums`, di samping judul), tagline, ikon tema (terang/gelap), ikon pengaturan, ikon "Pasang aplikasi" saat prompt tersedia (layar ≥640px; di ponsel aksi pasang ada di Settings).
 - **Empty state** dibedakan: belum ada tugas vs filter kosong; saat memuat, tampil skeleton (bukan empty state).
 - Tema gelap diterapkan sebelum paint (inline script di `<head>`) dan `meta[theme-color]` ikut berubah.
@@ -185,11 +217,13 @@ interface FocusSession {
 
 ## 9. Testing & Verifikasi
 
-**Otomatis (Vitest, `tests/`)** — saat ini 11 test:
-- `timer.test.js` — logika tick & kondisi selesai.
-- `db.test.js` — CRUD, subtask, toggle status, session.
+**Otomatis (Vitest, `tests/`)** — saat ini 32 test:
+- `timer.test.js` — logika tick, kondisi selesai, dan progres busur.
+- `db.test.js` — CRUD, subtask, toggle status, session, profil tunas.
 - `task-utils.test.js` — pemilihan subtask berikutnya.
-- `backup.test.js` — serialisasi, validasi, dan normalisasi berkas cadangan.
+- `due.test.js` — level due, batas hari kalender/bulan, prioritas pin.
+- `growth.test.js` — tahap tunas dan jarak ke tahap berikutnya.
+- `backup.test.js` — serialisasi v2, validasi v1/v2, profil, dan normalisasi.
 
 **Manual**:
 1. PWA: prompt install muncul, app bisa dibuka offline (Chrome/Safari).
@@ -202,7 +236,7 @@ interface FocusSession {
 ## 10. Status & Roadmap
 
 Status detail ada di `task.md`. Ringkas:
-- **Selesai**: scaffold & brand, CRUD task/subtask + edit, pemecahan multi-langkah, timer dengan durasi yang bisa diatur, decision loop & sesi, chime, notifikasi, install prompt, PWA offline, unit test, audit aksesibilitas (label, dialog, fokus, kontras, target sentuh), font lokal, ekspor/impor cadangan, jam dashboard.
+- **Selesai**: scaffold & brand, CRUD task/subtask + edit, pemecahan multi-langkah, timer dengan durasi yang bisa diatur, decision loop & sesi, chime, notifikasi, install prompt, PWA offline, unit test, audit aksesibilitas (label, dialog, fokus, kontras, target sentuh), font lokal, ekspor/impor cadangan, jam dashboard, urgensi due (empat tingkat, pin hari ini/lewat), Momentum Arc, tunas tumbuh + backup v2.
 - **Ditunda**: AI breakdown (Gemini).
 - **Perlu manual**: audit Lighthouse PWA, timer sleep test di perangkat fisik, uji flow psikologis.
 

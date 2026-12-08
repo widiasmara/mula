@@ -41,12 +41,24 @@ Checklist pengerjaan & status. Spesifikasi lengkap ada di `docs/spec.md` (dokume
 - [x] Durasi timer bisa diatur (sesi awal & momentum; default 2 & 15 menit) + label tombol dinamis.
 - [x] Jam saat ini di header dashboard (mono 12px, muted, `tabular-nums`).
 
+## Fase 7: Urgensi Due, Momentum Arc & Tunas
+- [x] `src/due.js`: level due (`none`/`calm`/`soon`/`today`/`overdue`), label relatif, prioritas pin hari ini/lewat.
+- [x] Ornamen kartu due (garis rambut amber, pill, ikon busur, denyut hanya kartu terdekat) + token `spark-ink`.
+- [x] `src/growth.js`: lima tahap tunas (Biji → Mekar) dan jarak ke tahap berikutnya.
+- [x] Momentum Arc SVG di Zen + titik cahaya + reset transisi + reduced motion.
+- [x] Tunas SVG inline di decision modal, empty state, footer Zen, dan Settings (nama opsional).
+- [x] Dexie v2 (`meta`) + `creditGrowth` monoton; poin dari sesi fokus selesai & langkah mikro.
+- [x] Cadangan v2 (`profile`) + impor v1/v2 dengan merge `max` agar pertumbuhan tidak mundur.
+- [x] Unit test due, growth, progres timer, profil DB, dan backup v1/v2 (32 test).
+
 ## Verifikasi
 
 ### Automated Tests
-- [x] Unit test logika timer (`tests/timer.test.js`).
-- [x] Unit test penyimpanan & query Dexie (`tests/db.test.js`).
-- [x] Unit test cadangan JSON (`tests/backup.test.js`).
+- [x] Unit test logika timer + progres busur (`tests/timer.test.js`).
+- [x] Unit test penyimpanan & query Dexie + profil tunas (`tests/db.test.js`).
+- [x] Unit test cadangan JSON v1/v2 (`tests/backup.test.js`).
+- [x] Unit test status due & prioritas pin (`tests/due.test.js`).
+- [x] Unit test tahap pertumbuhan tunas (`tests/growth.test.js`).
 
 ### Manual Verification
 - [ ] Verifikasi PWA: prompt "Install App" muncul; app bisa dibuka offline. (perlu manual di browser)
@@ -62,4 +74,5 @@ Checklist pengerjaan & status. Spesifikasi lengkap ada di `docs/spec.md` (dokume
 - [x] Session tersimpan.
 - [x] PWA installable & offline (manifest + SW).
 - [x] Modal & form dapat dioperasikan keyboard/screen reader; teks kecil lolos kontras AA.
+- [x] Due urgency tenang (tanpa merah), timer dengan Momentum Arc, dan tunas tumbuh monoton.
 - [ ] Lighthouse PWA ≥ 90 (perlu audit manual).

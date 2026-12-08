@@ -33,7 +33,9 @@
     "spark": {
       "500": "#F59E0B",
       "apricot": "#FB923C",
-      "50": "#FFFBEB"
+      "50": "#FFFBEB",
+      "inkLight": "#B45309",
+      "inkDark": "#FBBF24"
     },
     "status": {
       "success": "#10B981",

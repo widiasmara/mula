@@ -35,12 +35,15 @@ Aturan: **spesifikasi & desain adalah sumber kebenaran.** Jika implementasi dan 
   - Import kalender (iCal/proxy) dihapus; jangan dihidupkan kembali tanpa instruksi eksplisit.
   - Tema gelap diterapkan sebelum paint (inline script di `<head>`) untuk mencegah kilatan putih.
   - Service worker nonaktif di `npm run dev` (pakai `npm run dev:pwa` untuk uji install).
+  - Urgensi due memakai empat level (`calm`/`soon`/`today`/`overdue`) dengan amber + `spark-ink`; **tidak pernah merah**, tanpa copy menghakimi. Tugas `today`/`overdue` dipin ke atas; label relatif berbasis hari kalender lokal.
+  - Zen timer memakai **Momentum Arc yang mengisi** (bukan mengosongkan), titik cahaya di ujung busur (bukan tunas yang diputar), dan digit tetap satu-satunya sumber waktu. Reduced motion mematikan transisi/denyut.
+  - Tunas adalah maskot dari simbol logo, bukan karakter baru. Pertumbuhan **monoton** (tidak layu/streak), disimpan di Dexie v2 (`meta`), ikut di backup v2. Tampil hanya di decision modal, empty state, footer Zen, dan Settings — jangan jadikan widget dashboard.
 
 ---
 
 ## 3. Prinsip implementasi (lean)
 
-1. **Satu komponen Alpine** (`appShell` di `src/main.js`) berisi state + aksi; logika murni dipisah ke modul kecil (`timer-core.js`, `task-utils.js`, `ical.js`) agar bisa diuji. Jangan membuat `components/` atau abstraksi baru tanpa kebutuhan nyata.
+1. **Satu komponen Alpine** (`appShell` di `src/main.js`) berisi state + aksi; logika murni dipisah ke modul kecil (`timer-core.js`, `task-utils.js`, `due.js`, `growth.js`, `backup.js`) agar bisa diuji. Jangan membuat `components/` atau abstraksi baru tanpa kebutuhan nyata.
 2. **Semua akses database lewat `src/db.js`.** Jangan memanggil Dexie langsung dari `main.js` atau markup.
 3. **Timer wajib di Web Worker** (`src/timer-worker.js`). Jangan `setInterval` di main thread.
 4. **Audio lewat `playZenChime()`** (Web Audio API). Jangan menambah file audio.
