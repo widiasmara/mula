@@ -116,6 +116,8 @@ Token desain tersedia dalam format JSON `tokens/design-tokens.json` dan CSS Vari
 
 Catatan kontras: pasangan muted/sekunder di atas lolos WCAG AA (≥ 4.5:1) untuk teks kecil pada canvas, surface, dan surface-subtle. Tag memakai `text-mula-sage-dark` di light dan `dark:text-mula-sage` di dark.
 
+**Default tema:** gelap bila `localStorage['mula-theme']` belum ada. Pilihan pengguna (`light`/`dark`) disimpan dan dihormati saat reload. Tema diterapkan sebelum paint lewat inline script di `<head>` agar tidak ada kilatan terang; manifest PWA memakai theme/background `#0F172A`.
+
 ### B. Tipografi
 - **Family**: 
   - Sans: `'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif`

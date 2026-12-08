@@ -33,7 +33,7 @@ Aturan: **spesifikasi & desain adalah sumber kebenaran.** Jika implementasi dan 
   - Durasi timer dapat diatur di Settings (default 2 menit untuk sesi awal, 15 menit untuk momentum); angka durasi tidak boleh hard-coded di copy atau logika.
   - Jam saat ini tampil kecil (12px mono, muted) di samping judul dashboard, bukan sebagai baris baru.
   - Import kalender (iCal/proxy) dihapus; jangan dihidupkan kembali tanpa instruksi eksplisit.
-  - Tema gelap diterapkan sebelum paint (inline script di `<head>`) untuk mencegah kilatan putih.
+  - Tema default **gelap** bila preferensi `mula-theme` belum ada; pilihan terang tetap disimpan dan dihormati. Tema diterapkan sebelum paint (inline script di `<head>`) untuk mencegah kilatan terang, dan manifest PWA memakai theme/background gelap.
   - Service worker nonaktif di `npm run dev` (pakai `npm run dev:pwa` untuk uji install).
   - Urgensi due memakai empat level (`calm`/`soon`/`today`/`overdue`) dengan amber + `spark-ink`; **tidak pernah merah**, tanpa copy menghakimi. Tugas `today`/`overdue` dipin ke atas; label relatif berbasis hari kalender lokal.
   - Zen timer memakai **Momentum Arc yang mengisi** (bukan mengosongkan), titik cahaya di ujung busur (bukan tunas yang diputar), dan digit tetap satu-satunya sumber waktu. Reduced motion mematikan transisi/denyut.

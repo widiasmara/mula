@@ -5,15 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mula — Cukup dua menit. Mulai saja.</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <meta name="theme-color" content="#3B7A57" />
+  <meta name="theme-color" content="#0F172A" />
   <script>
     (function () {
       try {
-        var dark = localStorage.getItem('mula-theme') === 'dark';
+        // Default gelap saat belum ada preferensi; pilihan "light" tetap dihormati.
+        var stored = localStorage.getItem('mula-theme');
+        var dark = stored !== 'light';
         if (dark) document.documentElement.classList.add('dark');
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (dark && meta) meta.setAttribute('content', '#0F172A');
+        if (meta) meta.setAttribute('content', dark ? '#0F172A' : '#3B7A57');
       } catch (e) {}
     })();
   </script>

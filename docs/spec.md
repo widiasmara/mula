@@ -199,7 +199,7 @@ interface Profile {
 - Tunas: SVG dekoratif `aria-hidden`; nama/tahap tersedia sebagai teks di Settings.
 - Header: logo + judul, **jam saat ini** (monospace 12px, muted, `tabular-nums`, di samping judul), tagline, ikon tema (terang/gelap), ikon pengaturan, ikon "Pasang aplikasi" saat prompt tersedia (layar ≥640px; di ponsel aksi pasang ada di Settings).
 - **Empty state** dibedakan: belum ada tugas vs filter kosong; saat memuat, tampil skeleton (bukan empty state).
-- Tema gelap diterapkan sebelum paint (inline script di `<head>`) dan `meta[theme-color]` ikut berubah.
+- **Tema default gelap** saat `mula-theme` belum ada; pilihan pengguna (`light`/`dark`) disimpan di `localStorage` dan dihormati. Tema diterapkan sebelum paint (inline script di `<head>`) dan `meta[theme-color]` ikut berubah, sehingga tidak ada kilatan terang.
 - Kontras teks kecil memenuhi WCAG AA (≥ 4.5:1) di light dan dark.
 
 ---
@@ -207,7 +207,7 @@ interface Profile {
 ## 8. PWA, Offline & Update
 
 - **Deploy**: GitHub Pages project site `https://widiasmara.github.io/mula/` lewat `.github/workflows/deploy.yml` (push ke `main` atau manual). CI menjalankan test lalu build dengan `MULA_BASE=/mula/`; base lokal default `/`. Manifest menurunkan `start_url`/`scope` dari base dan ikon memakai path relatif, jadi install/offline tetap benar di subpath.
-- **Manifest**: `lang "id"`, `display standalone`, theme `#3B7A57`, background `#FBFBF9`; `start_url`/`scope` mengikuti base build.
+- **Manifest**: `lang "id"`, `display standalone`, theme `#0F172A`, background `#0F172A` (splash gelap mengikuti default); `start_url`/`scope` mengikuti base build.
 - **Ikon**: `icon-192/512.png` (purpose `any`), `maskable-192/512.png`, `apple-touch-icon.png` 180px.
 - **Service worker**: precache app shell (`cleanupOutdatedCaches`, `skipWaiting`, `clientsClaim`), registrasi manual via `virtual:pwa-register`.
 - **Update**: halaman reload otomatis sekali saat SW baru mengambil alih (`controllerchange`, hanya jika sebelumnya sudah dikontrol SW). Settings menampilkan versi + waktu build dan tombol **Muat ulang** (unregister SW + hapus cache).

@@ -46,7 +46,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 Alpine.data('appShell', () => ({
   view: 'dashboard',
   modal: null,
-  theme: localStorage.getItem(STORAGE_THEME) || 'light',
+  theme: localStorage.getItem(STORAGE_THEME) === 'light' ? 'light' : 'dark',
   loaded: false,
   tasks: [],
   newTitle: '',

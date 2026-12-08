@@ -40,6 +40,7 @@ Checklist pengerjaan & status. Spesifikasi lengkap ada di `docs/spec.md` (dokume
 - [x] Hapus fitur import kalender dari Settings (UI, logika, parser, test).
 - [x] Durasi timer bisa diatur (sesi awal & momentum; default 2 & 15 menit) + label tombol dinamis.
 - [x] Jam saat ini di header dashboard (mono 12px, muted, `tabular-nums`).
+- [x] Tema default gelap saat belum ada preferensi (termasuk splash/manifest PWA); pilihan terang tetap disimpan.
 
 ## Fase 7: Urgensi Due, Momentum Arc & Tunas
 - [x] `src/due.js`: level due (`none`/`calm`/`soon`/`today`/`overdue`), label relatif, prioritas pin hari ini/lewat.

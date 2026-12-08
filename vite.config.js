@@ -31,8 +31,8 @@ export default defineConfig({
         short_name: 'Mula',
         description: 'Cukup dua menit. Mulai saja.',
         lang: 'id',
-        theme_color: '#3B7A57',
-        background_color: '#FBFBF9',
+        theme_color: '#0F172A',
+        background_color: '#0F172A',
         display: 'standalone',
         // id/start_url/scope diturunkan otomatis dari `base` oleh vite-plugin-pwa.
         // Path ikon relatif terhadap manifest agar aman di subpath.
