@@ -51,6 +51,12 @@ Checklist pengerjaan & status. Spesifikasi lengkap ada di `docs/spec.md` (dokume
 - [x] Cadangan v2 (`profile`) + impor v1/v2 dengan merge `max` agar pertumbuhan tidak mundur.
 - [x] Unit test due, growth, progres timer, profil DB, dan backup v1/v2 (32 test).
 
+## Fase 8: Deploy GitHub Pages
+- [x] `vite.config.js`: base dari `MULA_BASE` (default `/`), manifest menurunkan `start_url`/`scope` dan ikon relatif.
+- [x] Workflow `.github/workflows/deploy.yml`: test + build `/mula/` + upload artifact + deploy Pages.
+- [x] Dokumentasi deploy di `README.md`, `docs/spec.md` §8, dan `AGENTS.md` §2.
+- [ ] Verifikasi production: halaman 200, manifest `/mula/`, SW scope `/mula/`, install/offline.
+
 ## Verifikasi
 
 ### Automated Tests

@@ -16,6 +16,25 @@ npm run build
 npm run preview
 ```
 
+## Deploy ke GitHub Pages
+
+Aplikasi production: **https://widiasmara.github.io/mula/**
+
+- Deploy otomatis lewat GitHub Actions (`.github/workflows/deploy.yml`) setiap push ke `main`, atau manual dari tab **Actions → Deploy ke GitHub Pages → Run workflow**.
+- Workflow menjalankan `npm ci`, `npm test`, lalu build dengan `MULA_BASE=/mula/` (project site GitHub Pages) dan mengunggah `dist/`.
+- Untuk mereproduksi build Pages secara lokal:
+
+  ```bash
+  MULA_BASE=/mula/ npm run build
+  MULA_BASE=/mula/ npm run preview
+  ```
+
+  Buka `http://localhost:4173/mula/` (build lokal biasa tetap di `/`).
+
+- Halaman **Settings → Pages → Source** harus diset ke **GitHub Actions**. Workflow mencoba mengaktifkannya otomatis; jika token tidak diizinkan, aktifkan sekali secara manual.
+- Custom domain: build dengan `MULA_BASE=/` lalu atur domain di Settings → Pages.
+- Manifest PWA menurunkan `start_url`/`scope` dari base, jadi install dan offline mengikuti subpath `/mula/`.
+
 ## Struktur
 Lihat `docs/spec.md`.
 

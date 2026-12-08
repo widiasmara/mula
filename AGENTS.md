@@ -38,6 +38,7 @@ Aturan: **spesifikasi & desain adalah sumber kebenaran.** Jika implementasi dan 
   - Urgensi due memakai empat level (`calm`/`soon`/`today`/`overdue`) dengan amber + `spark-ink`; **tidak pernah merah**, tanpa copy menghakimi. Tugas `today`/`overdue` dipin ke atas; label relatif berbasis hari kalender lokal.
   - Zen timer memakai **Momentum Arc yang mengisi** (bukan mengosongkan), titik cahaya di ujung busur (bukan tunas yang diputar), dan digit tetap satu-satunya sumber waktu. Reduced motion mematikan transisi/denyut.
   - Tunas adalah maskot dari simbol logo, bukan karakter baru. Pertumbuhan **monoton** (tidak layu/streak), disimpan di Dexie v2 (`meta`), ikut di backup v2. Tampil hanya di decision modal, empty state, footer Zen, dan Settings — jangan jadikan widget dashboard.
+  - Deploy production memakai GitHub Pages project site (`/mula/`) via `.github/workflows/deploy.yml`. Base CI diset `MULA_BASE=/mula/`; build lokal default `/`. Jangan hardcode `/` pada manifest (`start_url`/`scope`/ikon) — biarkan diturunkan dari base agar subpath aman.
 
 ---
 

@@ -9,7 +9,12 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 // Ini mencegah cache dev menyajikan versi lama saat `npm run dev` biasa.
 const enableDevSW = process.env.PWA_DEV === 'true';
 
+// GitHub Pages project site disajikan di subpath. Build lokal tetap di root;
+// CI menyetel MULA_BASE=/mula/ (custom domain cukup MULA_BASE=/).
+const base = process.env.MULA_BASE || '/';
+
 export default defineConfig({
+  base,
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString())
@@ -22,7 +27,6 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        id: '/',
         name: 'Mula',
         short_name: 'Mula',
         description: 'Cukup dua menit. Mulai saja.',
@@ -30,13 +34,13 @@ export default defineConfig({
         theme_color: '#3B7A57',
         background_color: '#FBFBF9',
         display: 'standalone',
-        start_url: '/',
-        scope: '/',
+        // id/start_url/scope diturunkan otomatis dari `base` oleh vite-plugin-pwa.
+        // Path ikon relatif terhadap manifest agar aman di subpath.
         icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/icons/maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
       workbox: {

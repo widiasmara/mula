@@ -71,6 +71,7 @@ src/due.js                 # getDueState() & prioritas due
 src/growth.js              # stageFor() tahap tunas
 src/style.css              # Tailwind + token + font lokal + komponen UI
 tokens/                    # design tokens
+.github/workflows/         # deploy GitHub Pages (build + test + artifact)
 public/fonts/              # woff2 latin (Plus Jakarta Sans, JetBrains Mono)
 public/icons/              # PNG PWA (any + maskable) & apple-touch-icon
 tests/                     # Vitest (db, timer, task-utils, backup)
@@ -205,7 +206,8 @@ interface Profile {
 
 ## 8. PWA, Offline & Update
 
-- **Manifest**: `id "/"`, `lang "id"`, `display standalone`, theme `#3B7A57`, background `#FBFBF9`.
+- **Deploy**: GitHub Pages project site `https://widiasmara.github.io/mula/` lewat `.github/workflows/deploy.yml` (push ke `main` atau manual). CI menjalankan test lalu build dengan `MULA_BASE=/mula/`; base lokal default `/`. Manifest menurunkan `start_url`/`scope` dari base dan ikon memakai path relatif, jadi install/offline tetap benar di subpath.
+- **Manifest**: `lang "id"`, `display standalone`, theme `#3B7A57`, background `#FBFBF9`; `start_url`/`scope` mengikuti base build.
 - **Ikon**: `icon-192/512.png` (purpose `any`), `maskable-192/512.png`, `apple-touch-icon.png` 180px.
 - **Service worker**: precache app shell (`cleanupOutdatedCaches`, `skipWaiting`, `clientsClaim`), registrasi manual via `virtual:pwa-register`.
 - **Update**: halaman reload otomatis sekali saat SW baru mengambil alih (`controllerchange`, hanya jika sebelumnya sudah dikontrol SW). Settings menampilkan versi + waktu build dan tombol **Muat ulang** (unregister SW + hapus cache).
