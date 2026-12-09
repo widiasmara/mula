@@ -44,9 +44,11 @@ Baca **`AGENTS.md`** (instruksi kerja: acuan spesifikasi & desain, batasan imple
 ## Fitur
 - CRUD task & subtask offline
 - Pecah tugas jadi beberapa micro-step
+- Langkah kecil di kartu ringkas (collapsible) + undangan halus untuk memecah tugas
 - Edit task
-- Timer fokus (Web Worker) dengan durasi yang bisa diatur + decision modal (sesi awal / momentum)
-- Jam saat ini di header dashboard
+- Timer fokus (Web Worker) dengan durasi yang bisa diatur + decision modal (sesi awal / momentum) dengan umpan balik pertumbuhan tunas
+- Quick add bertingkat (bar bawah di ponsel); tanggal + jam di baris meta
+- Hero tunas di Settings dengan busur progres tahap
 - Ekspor & impor cadangan JSON (Settings → Data & cadangan)
 - PWA installable & offline
 

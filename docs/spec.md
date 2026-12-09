@@ -136,9 +136,18 @@ interface Profile {
 ## 6. Alur Pengguna
 
 ### 6.1 Menambah & mengelola tugas
-- **Quick Add**: judul saja; tag dan target waktu tersembunyi di balik "Opsi lainnya".
+- **Quick Add bertingkat**:
+  - **T0 (default)**: hanya judul + tombol tambah. Di ponsel, form tampil sebagai **bar tetap di bawah** (dekat jempol, di atas safe-area); di layar ≥640px, form menjadi kartu di atas daftar.
+  - **T1**: tombol "Opsi" membuka tag dan target waktu di dalam kartu yang sama. Tidak ada baris opsi yang selalu memakan ruang.
+  - **T2**: modal edit untuk judul, tag, target waktu, dan langkah kecil (subtask).
+- Setelah simpan, judul dikosongkan dan form tetap terbuka agar beberapa tugas bisa ditambahkan berturut-turut. Tombol tambah menjadi centang ±1.2 detik sebagai konfirmasi (tanpa auto-scroll, karena di ponsel tugas baru masuk ke atas daftar).
+- **Kartu tugas & langkah kecil**:
+  - **1 langkah**: tampil sebagai satu baris seperti biasa, tanpa toggle.
+  - **≥2 langkah**: collapsed secara default — hanya **langkah pertama yang belum selesai** + hitungan `1/4` + chevron. Penanda ini tetap bisa dicentang; setelah dicentang, baris berganti ke langkah berikutnya. Tombol hitungan/chevron membuka seluruh daftar (`N dari M langkah` + "Sembunyikan"). State expand per sesi, tidak disimpan ke IndexedDB.
+  - **Semua langkah selesai**: baris terakhir tetap tampil dengan coretan + `M/M`; daftar lengkap bisa dibuka untuk meninjau.
+  - **0 langkah**: satu undangan halus `＋ Satu langkah kecil, kalau mau` di **satu kartu saja** (kartu pertama tanpa langkah yang **bukan** `overdue`). Tap membuka modal edit dengan satu langkah kosong sudah ditambahkan dan langsung difokuskan.
 - **Edit**: satu modal untuk judul, tag, target waktu, sekaligus daftar langkah (subtask).
-- **Hapus**: tombol ikon → konfirmasi inline di kartu ("Hapus tugas ini?"). Setelah dihapus muncul bilah "Urungkan" selama 6 detik.
+- **Hapus**: tombol ikon → konfirmasi inline di kartu ("Hapus tugas ini?"). Setelah dihapus muncul bilah "Urungkan" selama 6 detik (di ponsel bilah ini naik di atas composer).
 - **Filter**: chip "Semua" + tag. Bila filter tidak menemukan apa pun, tampil pesan khusus + tombol "Lihat semua tugas" (bukan empty state "belum ada tugas").
 - **Status subtask**: checkbox di kartu langsung tersimpan ke IndexedDB; seluruh baris langkah menjadi area klik.
 - **Target waktu (due)**: `targetDate` ditampilkan relatif dan memakai empat tingkat visual tanpa merah:
@@ -152,6 +161,7 @@ interface Profile {
 - Tombol "Pecah" membuka modal: *"Apa satu aksi fisik paling mudah yang bisa kamu lakukan dalam 30 detik pertama?"*
 - Mendukung **beberapa langkah sekaligus** (bukan hanya satu); langkah pertama ditandai `isFirstStep`.
 - Langkah bisa ditambah/dihapus, termasuk saat edit.
+- Shortcut `＋ Satu langkah kecil, kalau mau` di kartu membuka modal edit dengan satu langkah kosong (langkah pertama ditandai `isFirstStep`).
 
 ### 6.3 Timer fokus (Zen Focus)
 1. Tombol "Mulai {N} Menit" (N = durasi sesi awal, default 2) memilih **subtask pertama yang belum selesai** (`pickNextSubtask`); jika semua selesai, tampilkan judul tugas.
@@ -164,7 +174,7 @@ interface Profile {
 - **Lanjut momentum** (amber): timer sesuai durasi momentum (default 15 menit), tandai subtask selesai.
 - Kedua opsi setara secara visual (lebar, tinggi, dan bobot sama) dan tanpa penalti. `role="alertdialog"`, tidak bisa ditutup dengan Escape/klik luar.
 - Copy menyesuaikan mode dan durasi: sesi awal memakai "{N} menit pertama…", momentum memakai "{M} menit fokus…" dengan tombol "Tambah {M} menit lagi" / "Cukup di sini".
-- **Poin tunas**: +1 untuk setiap sesi fokus yang selesai (setelah memilih di decision modal) dan +1 saat subtask berubah `false → true` (manual atau lewat timer). Poin tidak pernah berkurang.
+- **Poin tunas**: +1 diberikan saat timer sesi benar-benar selesai (sebelum pengguna memilih), dan +1 saat subtask berubah `false → true`. Decision modal menampilkan badge `+1` dan baris pertumbuhan (`… bertambah satu titik.` / `… naik ke tahap …`) agar pertumbuhannya terlihat. Poin tidak pernah berkurang.
 
 ### 6.5 Pengaturan timer & notifikasi
 - Settings → **Timer**: "Sesi awal (menit)" (1–60, default 2) dan "Momentum (menit)" (1–120, default 15), disimpan di `localStorage` (`mula-focus-minutes`, `mula-momentum-minutes`).
@@ -181,10 +191,10 @@ interface Profile {
 - Berkas tidak valid ditolak dengan pesan yang bisa dibaca di Settings.
 
 ### 6.7 Tunas Mula (maskot pertumbuhan)
-- Tunas adalah simbol yang sudah ada di logo, bukan karakter baru. Muncul di decision modal, empty state, footer layar Zen, footer dashboard (ukuran kecil), dan kartu **Tunasmu** di Settings — bukan kartu/widget baru di dashboard.
+- Tunas adalah simbol yang sudah ada di logo, bukan karakter baru. Panggungnya: decision modal (dengan badge `+1` + baris pertumbuhan), empty state, footer layar Zen, dan hero **Tunasmu** di Settings. **Tidak tampil di dashboard** — bukan kartu/widget.
 - Lima tahap dari poin kumulatif: **Biji** (0–4), **Tunas** (5–14), **Daun** (15–39), **Kuncup** (40–79), **Mekar** (80+).
 - Pertumbuhan **monoton**: tidak ada layu, lapar, atau streak harian. Menghapus tugas tidak mengurangi poin.
-- Settings menampilkan tahap, jarak ke tahap berikutnya, dan input nama opsional (maks 20 karakter).
+- Settings menampilkan tunas sebagai elemen pertama (hero ±112px di ponsel, ±144px di layar lebar) dengan busur yang mengisi sesuai progres ke tahap berikutnya, judul nama/tahap, jarak ke tahap berikutnya (`… titik lagi menuju …`), dan input nama opsional (maks 20 karakter).
 
 ---
 
@@ -193,13 +203,15 @@ interface Profile {
 - Satu komponen Alpine `appShell` berisi state, getter (`filteredTasks`, `zenOtherSubtasks`, `continuedCount`, `formattedTime`, `decisionTitle`, dll.), dan aksi.
 - **Modal**: overlay redup + blur ringan, `role="dialog"`/`alertdialog` + `aria-modal` + `aria-labelledby`, fokus dipindah ke modal saat dibuka dan dikembalikan saat ditutup, Tab terkurung di dalam modal, Escape menutup (kecuali decision), scroll latar terkunci (`body.mula-modal-open`) dan layar di belakang diberi `inert`.
 - **Form**: setiap input punya `<label for>` (atau `aria-label`); placeholder bukan pengganti label. Baris checkbox dibungkus `<label>` sehingga teks langkah menjadi nama aksesibel sekaligus area klik.
+- **Toggle langkah**: tombol hitungan/chevron memakai `aria-expanded` + `aria-controls`, target sentuh 44px; teks langkah collapsed dipotong satu baris dan tetap bisa dicentang.
 - **Target sentuh**: minimal 44px untuk tombol, ikon, chip filter, input, dan baris checkbox.
 - **Status dinamis**: region `aria-live="polite"` mengumumkan tugas ditambah/dihapus/dipulihkan, sesi selesai, pertumbuhan tunas, dan hasil pengaturan.
 - **Due**: label relatif memakai `<time :datetime>` dan `aria-label` kalimat lengkap; status tidak disampaikan lewat warna saja. Denyut kartu dimatikan pada `prefers-reduced-motion`.
 - **Momentum Arc**: SVG `aria-hidden`; hanya digit `role="timer"` yang dibaca. Tanpa animasi saat `prefers-reduced-motion`.
-- Tunas: SVG dekoratif `aria-hidden`; nama/tahap tersedia sebagai teks di Settings dan footer dashboard.
+- Tunas: SVG dekoratif `aria-hidden`; nama/tahap tersedia sebagai teks di Settings. Tidak ada tunas di dashboard.
 - **iOS**: decision modal tidak boleh bergantung pada `Notification`/Audio; tombol pasang harus memberi panduan Safari yang benar.
-- Header: logo + judul, **jam saat ini** (monospace 12px, muted, `tabular-nums`, di samping judul), tagline, ikon tema (terang/gelap), ikon pengaturan, ikon "Pasang aplikasi" saat prompt tersedia (layar ≥640px; di ponsel aksi pasang ada di Settings).
+- Header: logo + judul, tagline, ikon tema (terang/gelap), ikon pengaturan, ikon "Pasang aplikasi" saat prompt tersedia (layar ≥640px; di ponsel aksi pasang ada di Settings).
+- **Baris meta** di atas chip filter: `Rabu, 9 Des · 08.42` (tanggal lokal + `<time>` mono 12px muted `tabular-nums`) dan hitungan momentum di kanan. Jam tidak lagi di samping judul agar tidak bersaing dengan jam status bar.
 - **Empty state** dibedakan: belum ada tugas vs filter kosong; saat memuat, tampil skeleton (bukan empty state).
 - **Tema default gelap** saat `mula-theme` belum ada; pilihan pengguna (`light`/`dark`) disimpan di `localStorage` dan dihormati. Tema diterapkan sebelum paint (inline script di `<head>`) dan `meta[theme-color]` ikut berubah, sehingga tidak ada kilatan terang.
 - Kontras teks kecil memenuhi WCAG AA (≥ 4.5:1) di light dan dark.
@@ -221,12 +233,12 @@ interface Profile {
 
 ## 9. Testing & Verifikasi
 
-**Otomatis (Vitest, `tests/`)** — saat ini 32 test:
+**Otomatis (Vitest, `tests/`)** — saat ini 36 test:
 - `timer.test.js` — logika tick, kondisi selesai, dan progres busur.
 - `db.test.js` — CRUD, subtask, toggle status, session, profil tunas.
-- `task-utils.test.js` — pemilihan subtask berikutnya.
+- `task-utils.test.js` — pemilihan subtask berikutnya + ringkasan langkah kartu.
 - `due.test.js` — level due, batas hari kalender/bulan, prioritas pin.
-- `growth.test.js` — tahap tunas dan jarak ke tahap berikutnya.
+- `growth.test.js` — tahap tunas, jarak ke tahap berikutnya, dan progres busur Settings.
 - `backup.test.js` — serialisasi v2, validasi v1/v2, profil, dan normalisasi.
 
 **Manual**:
@@ -240,7 +252,7 @@ interface Profile {
 ## 10. Status & Roadmap
 
 Status detail ada di `task.md`. Ringkas:
-- **Selesai**: scaffold & brand, CRUD task/subtask + edit, pemecahan multi-langkah, timer dengan durasi yang bisa diatur, decision loop & sesi, chime, notifikasi, install prompt, PWA offline, unit test, audit aksesibilitas (label, dialog, fokus, kontras, target sentuh), font lokal, ekspor/impor cadangan, jam dashboard, urgensi due (empat tingkat, pin hari ini/lewat), Momentum Arc, tunas tumbuh + backup v2.
+- **Selesai**: scaffold & brand, CRUD task/subtask + edit, pemecahan multi-langkah, timer dengan durasi yang bisa diatur, decision loop & sesi, chime, notifikasi, install prompt, PWA offline, unit test, audit aksesibilitas (label, dialog, fokus, kontras, target sentuh), font lokal, ekspor/impor cadangan, baris tanggal+jam di atas filter, urgensi due (empat tingkat, pin hari ini/lewat), Momentum Arc, tunas tumbuh + backup v2, quick add bertingkat (bar bawah di ponsel), umpan balik pertumbuhan di decision modal, serta kartu tugas dengan langkah collapsible + undangan pecah tugas.
 - **Ditunda**: AI breakdown (Gemini).
 - **Perlu manual**: audit Lighthouse PWA, timer sleep test di perangkat fisik, uji flow psikologis.
 

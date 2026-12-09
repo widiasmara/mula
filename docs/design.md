@@ -245,14 +245,21 @@ Aturan:
 - Copy menyesuaikan sesi dan durasi: sesi awal memakai "{N} menit pertama…"; setelah momentum memakai "{M} menit fokus…" dengan tombol "Tambah {M} menit lagi" / "Cukup di sini".
 - Modal ini `role="alertdialog"` dan tidak bisa ditutup dengan Escape/klik luar; pilihan dibuat sadar.
 
-### C. Jam di Header Dashboard
-Jam adalah informasi ambient, bukan aksi — jangan taruh di kluster tombol atau sebagai baris baru di atas header.
-- **Posisi**: sebaris dengan judul "Mula" (baseline), di kanan judul; tagline tetap di bawahnya.
-- **Ukuran & font**: `text-xs` (12px), `font-mono` (JetBrains Mono), `tabular-nums`.
-- **Warna**: `text-mula-text-muted` (lolos 4.5:1 di light & dark), bobot `medium`.
+**Umpan balik pertumbuhan (wajib terlihat di sini):**
+- Poin sesi diberikan saat timer selesai, bukan saat tombol pilihan ditekan, agar modal bisa menampilkan perubahan.
+- Badge `+1` amber kecil di sudut ilustrasi, baris utama (`… bertambah satu titik.` atau `… naik ke tahap …`), dan baris muted (`Daun · 6 titik lagi menuju Kuncup`).
+- Tunas melakukan pop 0.9s saat badge muncul; kedua tombol tetap aktif sejak awal. Reduced motion: teks dan badge tetap tampil tanpa animasi.
+- Jika pengguna menamai tunas, pakai namanya; tanpa nama gunakan `Benihmu` pada tahap Biji dan `Tunasmu` setelahnya. Jangan bilang "tumbuh" saat tahapnya belum berubah.
+
+### C. Jam & Tanggal di Dashboard
+Tanggal dan jam adalah informasi ambient, bukan aksi — jangan taruh di kluster tombol atau menempel di samping judul.
+- **Posisi**: satu baris meta di atas chip filter. Tanggal + jam di kiri, hitungan momentum di kanan bila ada. Bukan di samping "Mula" dan bukan baris baru di dalam header.
+- **Isi**: `Rabu, 9 Des · 08.42`.
+- **Ukuran & font**: `text-xs` (12px), jam memakai `font-mono` (JetBrains Mono), `tabular-nums`.
+- **Warna**: `text-mula-text-muted` (lolos 4.5:1 di light & dark), bobot `medium` untuk jam.
 - **Format**: `HH.MM` 24 jam mengikuti `id-ID` (mis. `08.42`), diperbarui tiap 15 detik dan saat tab kembali aktif.
-- **Aksesibilitas**: elemen `<time>` dengan `datetime` lokal dan `aria-label="Waktu sekarang 08.42"`.
-- Alasan: task app dipakai oleh orang dengan time-blindness; jam harus selalu terlihat tanpa menambah tinggi header atau menyaingi tombol aksi.
+- **Aksesibilitas**: jam memakai elemen `<time>` dengan `datetime` lokal.
+- Alasan: menghindari dua jam berdekatan (jam OS di status bar vs jam aplikasi) dan memberi konteks "hari ini" untuk label due; task app dipakai oleh orang dengan *time-blindness*.
 
 ### D. Status Due pada Kartu Tugas
 Urgensi di Mula adalah **kejelasan jarak waktu + izin untuk mulai**, bukan tekanan. Karena itu tidak ada merah, tidak ada alarm, dan tidak ada teks menghakimi.
@@ -285,8 +292,28 @@ Maskot Mula adalah **tunas yang sudah ada di logo**, bukan karakter baru. Tidak 
 - Tahap: **Biji** (0–4), **Tunas** (5–14), **Daun** (15–39), **Kuncup** (40–79), **Mekar** (80+).
 - Poin: +1 per sesi fokus yang selesai, +1 per langkah mikro yang berubah belum→selesai. Monoton; tidak ada layu, lapar, atau penalti idle.
 - Satu ilustrasi SVG inline dengan grup daun yang ditampilkan sesuai tahap (`data-stage`). Warna memakai token sage/amber; tanpa aset raster.
-- Tempat muncul: decision modal, empty state, footer Zen (kecil, muted), footer dashboard (kecil, ambient), dan kartu **Tunasmu** di Settings. Di dashboard jangan dijadikan kartu/widget baru.
+- Tempat muncul: decision modal (dengan badge `+1` dan baris pertumbuhan), empty state, footer Zen (kecil, muted), dan hero **Tunasmu** di Settings. **Tidak** di dashboard.
+- Settings: hero di paling atas modal, ring yang mengisi sesuai progres ke tahap berikutnya, ukuran ±112px di ponsel / ±144px di layar lebar (bukan 256px ala Zen). Di dalam modal, skala Zen akan menghabiskan ruang Timer/Notifikasi/Data. Ring harus punya makna (progres), bukan ring kosong.
 - Copy Settings: *"Tunas tumbuh dari langkah kecil. Ia tidak bisa layu, dan tidak menuntut apa pun."* Nama opsional maks 20 karakter.
+
+### G. Quick Add Composer (T0 → T1 → T2)
+- **T0**: satu baris. Tombol opsi (ikon chevron, 44px), input judul, tombol tambah amber (44px). Tidak ada label atau baris opsi yang selalu terlihat.
+- **T1**: tombol opsi membuka tag + target waktu di kartu yang sama (`aria-expanded` + `aria-controls`). Escape menutupnya. Setelah simpan, form mengosongkan judul dan menutup opsi.
+- Setelah simpan, tombol tambah berubah menjadi centang ±1.2 detik, karena di ponsel tugas baru masuk ke atas daftar dan mungkin tidak terlihat. Tidak ada auto-scroll.
+- **T2**: modal edit untuk judul, tag, target waktu, dan langkah kecil.
+- **Ponsel (<640px)**: composer `position: fixed` di bawah, latar canvas + blur, garis rambut atas, `padding-bottom: env(safe-area-inset-bottom)`, `z-index` di bawah bilah Urungkan (40) dan modal (50). Daftar diberi `padding-bottom` ±160px.
+- **Layar ≥640px**: composer menjadi kartu statis di atas daftar; label "Opsi lainnya" terlihat.
+- Bahasa: amber hanya pada tombol tambah (momen spark), bukan seluruh bar.
+
+### H. Langkah Kecil di Kartu Tugas
+Langit-langit kartu dijaga rendah: daftar langkah tidak perlu selalu terbuka.
+
+- **1 langkah**: tampil apa adanya (checkbox + judul), tanpa toggle.
+- **≥2 langkah, collapsed (default)**: satu baris berisi **langkah pertama yang belum selesai** (dipotong `line-clamp-1`) + checkbox + tombol `done/total` + chevron. Baris tetap bisa dicentang; setelah dicentang, baris berganti ke langkah berikutnya dan hitungan naik.
+- **Expanded**: header `N dari M langkah` + tombol "Sembunyikan" + seluruh langkah. Toggle memakai `aria-expanded`/`aria-controls`, 44px, chevron berputar halus (tanpa transisi saat reduced motion). State expand per sesi, bukan preferensi permanen.
+- **Semua selesai**: baris terakhir tetap tampil dengan coretan + `M/M`; daftar bisa dibuka untuk meninjau.
+- **0 langkah**: satu ghost row `＋ Satu langkah kecil, kalau mau` (12px muted, 44px, ikon plus). Hanya di **satu kartu**: kartu pertama tanpa langkah pada daftar yang terlihat, dan **tidak** untuk tugas `overdue`. Tap membuka modal edit dengan satu langkah kosong sudah ditambahkan dan difokuskan.
+- Jangan membuat seluruh kartu bisa diklik untuk expand (bentrok dengan checkbox, Mulai, edit, hapus). Jangan memakai copy "belum ada langkah" atau badge/dot peringatan.
 
 ---
 
@@ -306,4 +333,7 @@ Sebelum menyelesaikan tugas pembuatan komponen atau halaman, verifikasi hal-hal 
 - [ ] Apakah teks kecil memakai token `--mula-text-muted`/`--mula-text-secondary` yang lolos kontras 4.5:1?
 - [ ] Apakah status due memakai amber/`spark-ink` (bukan merah) dan selalu punya label teks selain warna?
 - [ ] Apakah busur Zen mengisi waktu (bukan mengosongkan) dan digit tetap `role="timer"` satu-satunya sumber waktu?
-- [ ] Apakah pertumbuhan tunas monoton (tidak berkurang saat tugas dihapus) dan tidak muncul sebagai widget dashboard?
+- [ ] Apakah pertumbuhan tunas monoton (tidak berkurang saat tugas dihapus) dan tidak muncul di dashboard?
+- [ ] Apakah composer ponsel menghormati safe-area dan tidak tertutup bilah Urungkan?
+- [ ] Apakah jam berada di baris meta (bukan di samping judul) dan decision modal menampilkan baris pertumbuhan sebelum pilihan?
+- [ ] Apakah kartu dengan ≥2 langkah collapsed ke satu baris, toggle 44px punya `aria-expanded`, dan ghost step muncul di maksimal satu kartu non-overdue?

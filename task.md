@@ -39,7 +39,7 @@ Checklist pengerjaan & status. Spesifikasi lengkap ada di `docs/spec.md` (dokume
 ## Fase 6: Penyesuaian Produk
 - [x] Hapus fitur import kalender dari Settings (UI, logika, parser, test).
 - [x] Durasi timer bisa diatur (sesi awal & momentum; default 2 & 15 menit) + label tombol dinamis.
-- [x] Jam saat ini di header dashboard (mono 12px, muted, `tabular-nums`).
+- [x] Jam saat ini di baris meta atas filter (mono 12px, muted, `tabular-nums`).
 - [x] Tema default gelap saat belum ada preferensi (termasuk splash/manifest PWA); pilihan terang tetap disimpan.
 
 ## Fase 7: Urgensi Due, Momentum Arc & Tunas
@@ -50,7 +50,7 @@ Checklist pengerjaan & status. Spesifikasi lengkap ada di `docs/spec.md` (dokume
 - [x] Tunas SVG inline di decision modal, empty state, footer Zen, dan Settings (nama opsional).
 - [x] Dexie v2 (`meta`) + `creditGrowth` monoton; poin dari sesi fokus selesai & langkah mikro.
 - [x] Cadangan v2 (`profile`) + impor v1/v2 dengan merge `max` agar pertumbuhan tidak mundur.
-- [x] Unit test due, growth, progres timer, profil DB, dan backup v1/v2 (32 test).
+- [x] Unit test due, growth, progres timer, profil DB, dan backup v1/v2.
 
 ## Fase 8: Deploy GitHub Pages
 - [x] `vite.config.js`: base dari `MULA_BASE` (default `/`), manifest menurunkan `start_url`/`scope` dan ikon relatif.
@@ -62,7 +62,21 @@ Checklist pengerjaan & status. Spesifikasi lengkap ada di `docs/spec.md` (dokume
 - [x] Handler `done` menampilkan decision modal lebih dulu; akses `Notification` di-guard `typeof`.
 - [x] AudioContext di-unlock saat tombol mulai/lanjut (gesture) agar chime tetap berbunyi di iOS.
 - [x] Petunjuk pasang sesuai platform: iOS/Safari → Bagikan → Tambah ke Layar Utama; deteksi standalone.
-- [x] Tunas kecil di footer dashboard saat ada tugas (bukan kartu/widget).
+
+## Fase 10: Quick Add Bertingkat, Baris Meta & Hero Tunas
+- [x] Quick Add bertingkat: T0 (judul + tambah), T1 (Opsi → tag/tanggal), T2 (modal edit); bar tetap di bawah pada ponsel, kartu di atas pada layar ≥640px.
+- [x] Bar tetap menghormati safe-area, `padding-bottom` daftar, dan bilah "Urungkan" yang naik di atas composer.
+- [x] Baris meta tanggal + jam (`Rabu, 9 Des · 08.42`) di atas chip filter; jam keluar dari samping judul.
+- [x] Hapus tunas dari dashboard; hero **Tunasmu** di paling atas Settings dengan ring progres ke tahap berikutnya (±112px ponsel / ±144px lebar).
+- [x] Poin sesi diberikan saat timer selesai; decision modal menampilkan badge `+1`, baris pertumbuhan, dan animasi pop (reduced motion aman).
+- [x] `stageProgress` di `src/growth.js` + unit test.
+
+## Fase 11: Kartu Tugas Ringkas & Undangan Pecah
+- [x] Langkah ≥2 collapsed: satu baris langkah berikutnya + `done/total` + toggle; expand menampilkan header + seluruh daftar.
+- [x] Baris collapsed tetap bisa dicentang; setelah selesai, baris berganti ke langkah berikutnya.
+- [x] Toggle 44px dengan `aria-expanded`/`aria-controls`; state expand per sesi (`expandedSteps`).
+- [x] Ghost step `＋ Satu langkah kecil, kalau mau` hanya di kartu pertama tanpa langkah yang bukan overdue; membuka modal edit dengan satu langkah kosong terfokus.
+- [x] `summarizeSteps` di `src/task-utils.js` + unit test; total 36 test.
 
 ## Verifikasi
 

@@ -6,10 +6,10 @@ import {
   loadProfile, saveProfile, creditGrowth, mergeProfile
 } from './db.js';
 import { playZenChime, primeZenAudio } from './audio.js';
-import { pickNextSubtask } from './task-utils.js';
+import { pickNextSubtask, summarizeSteps } from './task-utils.js';
 import { serializeBackup, parseBackup } from './backup.js';
 import { getDueState, duePriority } from './due.js';
-import { stageFor } from './growth.js';
+import { stageFor, stageProgress } from './growth.js';
 import { progressOf } from './timer-core.js';
 import { registerSW } from 'virtual:pwa-register';
 
@@ -53,7 +53,9 @@ Alpine.data('appShell', () => ({
   newTags: '',
   newTargetDate: '',
   showOptional: false,
+  justAdded: false,
   filterTag: '',
+  expandedSteps: {},
 
   editTaskId: null,
   editTitle: '',
@@ -69,12 +71,16 @@ Alpine.data('appShell', () => ({
 
   clockLabel: '',
   clockISO: '',
+  dateLabel: '',
   clockTimer: null,
   nowMs: Date.now(),
 
   profile: { points: 0, name: '', updatedAt: 0 },
   formPetName: '',
   growthJustGrew: false,
+  decisionGrew: false,
+  decisionStageUp: false,
+  decisionFromStage: null,
 
   pendingImport: null,
   pendingProfile: null,
@@ -123,6 +129,13 @@ Alpine.data('appShell', () => ({
       return level === 'today' || level === 'overdue';
     });
     return urgent ? urgent.id : null;
+  },
+  get firstNoStepId() {
+    // Undangan memecah tugas hanya di satu kartu, dan tidak untuk tugas lewat waktu.
+    const candidate = this.filteredTasks.find(t =>
+      !(t.subtasks && t.subtasks.length) && this.dueFor(t).level !== 'overdue'
+    );
+    return candidate ? candidate.id : null;
   },
   get growth() {
     return stageFor(this.profile.points);
@@ -176,10 +189,22 @@ Alpine.data('appShell', () => ({
   get decisionSecondary() {
     return this.timerMode === 'momentum' ? 'Cukup di sini' : 'Saya berhenti sekarang';
   },
-  get growthHint() {
+  get growthMeta() {
     const g = this.growth;
-    if (!g.nextAt) return 'Tunasmu sudah mekar penuh.';
-    return `${g.remaining} langkah lagi menuju ${g.nextName.toLowerCase()}.`;
+    if (!g.nextAt) return `${g.name} · sudah mekar penuh`;
+    return `${g.name} · ${g.remaining} titik lagi menuju ${g.nextName}`;
+  },
+  get growthProgress() {
+    return stageProgress(this.profile.points);
+  },
+  get growthLine() {
+    if (!this.decisionGrew) return '';
+    if (this.decisionStageUp) {
+      const who = this.profile.name || (this.decisionFromStage === 0 ? 'Benihmu' : 'Tunasmu');
+      return `${who} naik ke tahap ${this.growth.name}.`;
+    }
+    const who = this.profile.name || (this.growth.stage === 0 ? 'Benihmu' : 'Tunasmu');
+    return `${who} bertambah satu titik.`;
   },
   get tunasLabel() {
     return this.profile.name || 'Tunas Mula';
@@ -229,12 +254,18 @@ Alpine.data('appShell', () => ({
         this.remaining = 0;
         // Dialog harus tampil lebih dulu; audio/notifikasi bersifat opsional.
         this.modal = 'decision';
+        this.decisionGrew = false;
+        this.decisionStageUp = false;
+        this.decisionFromStage = null;
         this.announce('Waktu fokus selesai. Pilih lanjut atau berhenti.');
         playZenChime();
         // Safari iOS (tab biasa) tidak menyediakan Notification API.
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
           try { new Notification('Mula', { body: 'Waktu fokus selesai. Pilih lanjut atau berhenti.' }); } catch (_) {}
         }
+        // Satu sesi yang benar-benar selesai selalu berarti satu titik,
+        // diberikan sebelum pengguna memilih agar pertumbuhannya terlihat.
+        this.awardGrowth(1, { session: true });
       }
     };
 
@@ -277,6 +308,7 @@ Alpine.data('appShell', () => ({
     const pad = (n) => String(n).padStart(2, '0');
     this.nowMs = now.getTime();
     this.clockLabel = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    this.dateLabel = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' });
     this.clockISO = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
   },
 
@@ -328,6 +360,9 @@ Alpine.data('appShell', () => ({
 
   closeModal() {
     this.modal = null;
+    this.decisionGrew = false;
+    this.decisionStageUp = false;
+    this.decisionFromStage = null;
   },
 
   applyTheme() {
@@ -352,6 +387,10 @@ Alpine.data('appShell', () => ({
     this.newTags = '';
     this.newTargetDate = '';
     this.showOptional = false;
+    // Umpan balik visual singkat di bar bawah: tugas baru tidak selalu terlihat di layar.
+    this.justAdded = true;
+    clearTimeout(this._addedTimer);
+    this._addedTimer = setTimeout(() => { this.justAdded = false; }, 1200);
     this.announce('Tugas ditambahkan.');
   },
 
@@ -366,15 +405,41 @@ Alpine.data('appShell', () => ({
     return result;
   },
 
-  async awardGrowth(delta = 1) {
+  stepsOf(task) {
+    return summarizeSteps(task);
+  },
+  isStepsExpanded(taskId) {
+    return !!this.expandedSteps[taskId];
+  },
+  toggleSteps(taskId) {
+    this.expandedSteps[taskId] = !this.expandedSteps[taskId];
+  },
+  openBreakdown(task) {
+    this.openEdit(task);
+    if (!this.editSubtasks.length) this.addEditSubtask();
+    // Fokus setelah modal selesai memindahkan fokus ke root-nya.
+    setTimeout(() => {
+      const input = document.getElementById('edit-step-0');
+      if (input) input.focus();
+    }, 80);
+  },
+
+  async awardGrowth(delta = 1, { session = false } = {}) {
     const before = this.growth.stage;
     this.profile = await creditGrowth(delta);
     const after = this.growth.stage;
+    if (session) {
+      this.decisionFromStage = before;
+      this.decisionStageUp = after > before;
+      this.decisionGrew = true;
+    }
     if (after > before) {
       this.growthJustGrew = true;
       clearTimeout(this._growthTimer);
       this._growthTimer = setTimeout(() => { this.growthJustGrew = false; }, 1400);
-      this.announce(`${this.tunasLabel} tumbuh: ${this.growth.name}.`);
+      // Saat decision modal terbuka, baris pertumbuhan di dalam dialog sudah
+      // menjadi pengumuman; hindari pengumuman ganda.
+      if (this.modal !== 'decision') this.announce(`${this.tunasLabel} tumbuh: ${this.growth.name}.`);
     }
   },
 
@@ -473,8 +538,7 @@ Alpine.data('appShell', () => ({
     this.timerWorker.postMessage({ type: 'stop' });
     const outcome = this.timerMode === 'momentum' ? 'extended_focus' : 'stopped_at_2min';
     await this.recordSession(outcome);
-    // Satu sesi fokus yang benar-benar selesai selalu berarti satu poin.
-    await this.awardGrowth(1);
+    // Titik sesi sudah diberikan saat timer selesai (sebelum memilih).
     if (this.activeSubtaskId) {
       await this.completeSubtask(this.activeTaskId, this.activeSubtaskId);
     }

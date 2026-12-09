@@ -26,18 +26,21 @@ Aturan: **spesifikasi & desain adalah sumber kebenaran.** Jika implementasi dan 
 - **AI breakdown ditunda**. Jangan mengimplementasikan ulang tanpa instruksi eksplisit.
 - **Brand**: jangan ubah logo, palet, atau tone. Warna merah (`--mula-destructive`) hanya untuk konfirmasi hapus.
 - **Keputusan UX yang sudah disepakati** (jangan dikembalikan tanpa alasan kuat):
-  - Field opsional (tag/tanggal) tersembunyi di balik "Opsi lainnya".
+  - Quick Add bertingkat: **bar tetap di bawah pada ponsel**, kartu di atas pada layar ≥640px. T0 = judul + tombol tambah; detail (tag/tanggal) di balik "Opsi"; langkah kecil di modal edit. Jangan kembalikan form penuh yang selalu memakan ruang di atas daftar.
+  - Field opsional (tag/tanggal) tersembunyi di balik "Opsi".
+  - Langkah kecil di kartu: **≥2 langkah collapsed** (satu langkah berikutnya + hitungan `done/total`, expand eksplisit); **0 langkah** dapat satu undangan halus `＋ Satu langkah kecil, kalau mau` di kartu pertama non-overdue. Jangan memakai copy "belum ada langkah" atau badge peringatan.
   - Edit + pecah langkah digabung dalam satu modal.
   - Aksi memakai ikon (edit/hapus/tema/settings), bukan teks merah.
   - Timer memilih **subtask pertama yang belum selesai**; langkah lain tampil sebagai info sekunder.
   - Durasi timer dapat diatur di Settings (default 2 menit untuk sesi awal, 15 menit untuk momentum); angka durasi tidak boleh hard-coded di copy atau logika.
-  - Jam saat ini tampil kecil (12px mono, muted) di samping judul dashboard, bukan sebagai baris baru.
+  - Jam dan tanggal tampil di **baris meta di atas chip filter** (`Rabu, 9 Des · 08.42`, 12px mono muted `tabular-nums`), bukan di samping judul — hindari dua jam berdekatan dengan jam status bar.
   - Import kalender (iCal/proxy) dihapus; jangan dihidupkan kembali tanpa instruksi eksplisit.
   - Tema default **gelap** bila preferensi `mula-theme` belum ada; pilihan terang tetap disimpan dan dihormati. Tema diterapkan sebelum paint (inline script di `<head>`) untuk mencegah kilatan terang, dan manifest PWA memakai theme/background gelap.
   - Service worker nonaktif di `npm run dev` (pakai `npm run dev:pwa` untuk uji install).
   - Urgensi due memakai empat level (`calm`/`soon`/`today`/`overdue`) dengan amber + `spark-ink`; **tidak pernah merah**, tanpa copy menghakimi. Tugas `today`/`overdue` dipin ke atas; label relatif berbasis hari kalender lokal.
   - Zen timer memakai **Momentum Arc yang mengisi** (bukan mengosongkan), titik cahaya di ujung busur (bukan tunas yang diputar), dan digit tetap satu-satunya sumber waktu. Reduced motion mematikan transisi/denyut.
-  - Tunas adalah maskot dari simbol logo, bukan karakter baru. Pertumbuhan **monoton** (tidak layu/streak), disimpan di Dexie v2 (`meta`), ikut di backup v2. Tampil di decision modal, empty state, footer Zen, footer dashboard kecil (bukan kartu/widget), dan Settings.
+  - Tunas adalah maskot dari simbol logo, bukan karakter baru. Pertumbuhan **monoton** (tidak layu/streak), disimpan di Dexie v2 (`meta`), ikut di backup v2. **Tidak tampil di dashboard**; panggungnya decision modal, empty state, footer Zen, dan hero **Tunasmu** di Settings (ring progres, ±112px/±144px).
+  - Poin sesi diberikan **saat timer selesai**, sebelum pengguna memilih di decision modal, dan modal menampilkan badge `+1` + baris pertumbuhan. Jangan memindahkan pemberian poin kembali ke tombol pilihan.
   - Safari iOS: decision modal **tidak boleh bergantung** pada `Notification` (akses `Notification.permission` wajib di-guard) atau audio. Chime di-unlock dari gesture tombol mulai. Petunjuk pasang di iOS harus mengarah ke Safari → Bagikan → Tambah ke Layar Utama, bukan prompt Chrome.
   - Deploy production memakai GitHub Pages project site (`/mula/`) via `.github/workflows/deploy.yml`. Base CI diset `MULA_BASE=/mula/`; build lokal default `/`. Jangan hardcode `/` pada manifest (`start_url`/`scope`/ikon) — biarkan diturunkan dari base agar subpath aman.
 

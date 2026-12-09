@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stageFor } from '../src/growth.js';
+import { stageFor, stageProgress } from '../src/growth.js';
 
 describe('growth stages', () => {
   it('starts as a seed', () => {
@@ -31,5 +31,16 @@ describe('growth stages', () => {
     expect(stageFor(-10).points).toBe(0);
     expect(stageFor(NaN).points).toBe(0);
     expect(stageFor(undefined).name).toBe('Biji');
+  });
+
+  it('reports progress toward the next stage', () => {
+    expect(stageFor(2).fromAt).toBe(0);
+    expect(stageProgress(0)).toBe(0);
+    expect(stageProgress(2)).toBeCloseTo(0.4);
+    expect(stageProgress(5)).toBe(0);
+    expect(stageProgress(10)).toBeCloseTo(0.5);
+    expect(stageProgress(79)).toBeLessThan(1);
+    expect(stageProgress(80)).toBe(1);
+    expect(stageProgress(200)).toBe(1);
   });
 });
